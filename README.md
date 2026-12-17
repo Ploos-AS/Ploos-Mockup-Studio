@@ -81,3 +81,12 @@ Processes up to 500 combinations sequentially, writes numbered PNG files under t
 ## Browser batch export
 
 Select up to 10 PNG artworks and 5 stored templates, with at most 20 combinations per request. The server runs a single synchronous batch (90-second render timeout) and returns a ZIP with manifest.json. Uploaded artworks are numbered in selection order. The shared temporary filesystem limit still applies; large outputs may fail. No persistent queue, live per-item progress, cancellation or retry yet. The CLI supports larger batches.
+
+## Social image export (experimental CLI)
+
+```sh
+python -m renderer.social mockup.png pin.jpg --preset pinterest-pin --mode fit --background '#ffffff'
+python -m renderer.social mockup.png instagram.png --preset instagram-portrait --mode crop
+```
+
+Nine presets cover Pinterest, Facebook and Instagram. Fit preserves the full image with padding; crop fills the canvas and may cut off content. PNG and JPEG export use sRGB and never overwrite existing files. Preset sizes are project defaults, not verified current platform requirements. Browser integration, batch social export, brand overlays and publishing remain pending.
