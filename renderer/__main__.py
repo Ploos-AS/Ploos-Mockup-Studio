@@ -29,11 +29,17 @@ def main():
     parser.add_argument("base")
     parser.add_argument("artwork")
     parser.add_argument("output")
-    parser.add_argument("--box", nargs=4, type=int, required=True, metavar=("X","Y","W","H"))
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--box", nargs=4, type=int, metavar=("X","Y","W","H"))
+    group.add_argument("--template", action="store_true", help="Interpret base argument as template JSON")
     args = parser.parse_args()
     try:
-        render(args.base, args.artwork, args.output, args.box)
-    except (ValueError, OSError, Image.DecompressionBombError) as exc:
+        if args.template:
+            from renderer.templates import render_template
+            render_template(args.base, args.artwork, args.output)
+        else:
+            render(args.base, args.artwork, args.output, args.box)
+    except (ValueError, OSError, KeyError, TypeError, Image.DecompressionBombError) as exc:
         parser.exit(1, f"Render failed: {exc}\n")
 
 if __name__ == "__main__":
