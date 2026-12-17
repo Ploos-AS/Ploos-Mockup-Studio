@@ -94,3 +94,11 @@ Nine presets cover Pinterest, Facebook and Instagram. Fit preserves the full ima
 ## Social Export Studio
 
 Use the latest rendered mockup or upload an existing image. Select one or more of nine presets, fit/crop, background and PNG/JPEG. Preview the first selected preset or export all selected presets (ZIP for multiple). The endpoint shares the single render slot and has a 90-second processing timeout. No publishing, persistent jobs or brand overlays yet.
+
+## Batch social export (experimental CLI)
+
+```sh
+python -m renderer.social_batch ./batch-001 ./campaign-001 --preset pinterest-pin --preset facebook-portrait --preset instagram-portrait
+```
+
+Consumes the mockup batch manifest, skips failed renders, preserves originals and groups exports by preset. Writes an incremental manifest with artwork and template provenance. Up to 4500 sequential exports; ensure sufficient disk space. Existing output directories are rejected. Browser batch integration, persistent queues and campaign metadata remain pending.
