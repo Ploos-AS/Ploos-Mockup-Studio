@@ -170,3 +170,13 @@ python -m renderer.asset_connector ./asset-collection ./designs-001
 ```
 
 Reads the documented Asset Studio collection manifest assets array and imports produced PNG/JPEG masters with pinned SHA-256 into a new directory of PNGs for batch rendering. Originals are untouched; handoff.json records source and output hashes. Maximum 100 entries, 32 MiB and 12 MP per source. Larger wallpaper masters require a separately approved derivative. A failed import can leave partial files; do not use a directory without a completed handoff.json. Only use trusted local collections and verify rights before rendering. This is an offline adapter, not a live Asset Studio API client; logo/font import, remote search, deduplication across collections, license metadata transfer and write-back are pending.
+
+## Commerce connector (offline pilot)
+
+Consume a private, operator-validated single-store Pinterest CSV exported by Ploos Commerce (see its private Pinterest CSV procedure).
+
+```sh
+python -m renderer.commerce_connector cattees.pinterest.csv catalog.json --store cattees --host cattees.myspreadshop.no
+```
+
+Maps product IDs, group IDs, titles, descriptions, HTTPS purchase and image URLs into a local versioned catalog with source SHA-256. Requires an explicitly verified purchase hostname. Does not fetch images, validate current offers or storefront path roots, publish, or match artwork automatically. No shared database access. Maximum 32 MiB and 50,000 rows. Actual exporter interoperability is pending; synthetic CSV tests only. If no eligible private CSV exists, the pilot cannot run until a suitable Commerce export is available.
