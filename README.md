@@ -63,3 +63,7 @@ See [template example](examples/template.json). Supply your own licensed base im
 Run `docker compose up --build` and open http://127.0.0.1:8080 on the host. For remote Chromebook access use an SSH tunnel, not a public unauthenticated port. Alternatively run `go run ./cmd/studio` locally.
 
 Select a base photo, mark four corners clockwise from top-left, drag to adjust and export template.json beside the original photo. Render with the CLI described above. The editor can submit a base image, PNG artwork and print quad to the local server for an experimental render preview and PNG download. Files are temporary and removed after the request. Mask, shading and displacement editing remain CLI-only. Use orientation-normalized photos and keep original filenames. Browser interaction and remote deployment remain unverified.
+
+## Template library
+
+Save new templates and reload them from the browser. SQLite stores normalized PNG images and manifests together in the `studio-data` Docker volume. IDs are unique; saving an existing ID fails rather than overwriting it. Back up the volume with the service stopped. Deletion, updates, advanced map storage and library quotas are not implemented yet. For local non-container use set STUDIO_DATA to a writable directory.
