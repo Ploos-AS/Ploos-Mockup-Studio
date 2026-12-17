@@ -67,3 +67,13 @@ Select a base photo, mark four corners clockwise from top-left, drag to adjust a
 ## Template library
 
 Save new templates and reload them from the browser. SQLite stores normalized PNG images and manifests together in the `studio-data` Docker volume. IDs are unique; saving an existing ID fails rather than overwriting it. Back up the volume with the service stopped. Deletion, updates, advanced map storage and library quotas are not implemented yet. For local non-container use set STUDIO_DATA to a writable directory.
+
+## Batch rendering (experimental CLI)
+
+With Python dependencies installed and a local copy of the template database:
+
+```sh
+python -m renderer.batch --database templates.sqlite3 --artwork-dir ./designs --output ./batch-001 --template shirt --template hoodie
+```
+
+Processes up to 500 combinations sequentially, writes numbered PNG files under template ID folders, emits JSON progress and atomically updates manifest.json. Invalid artwork is recorded and the remaining jobs continue. Output directory must not exist. Exit status 1 indicates partial failure. Web job queue, cancellation, retry, storage quotas and ZIP export are not implemented yet.
