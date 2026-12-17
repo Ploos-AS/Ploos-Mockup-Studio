@@ -102,3 +102,13 @@ python -m renderer.social_batch ./batch-001 ./campaign-001 --preset pinterest-pi
 ```
 
 Consumes the mockup batch manifest, skips failed renders, preserves originals and groups exports by preset. Writes an incremental manifest with artwork and template provenance. Up to 4500 sequential exports; ensure sufficient disk space. Existing output directories are rejected. Browser batch integration, persistent queues and campaign metadata remain pending.
+
+## Brand profiles (experimental CLI)
+
+```sh
+python -m renderer.brands --database templates.sqlite3 add brand.json
+python -m renderer.brands --database templates.sqlite3 list
+python -m renderer.brands --database templates.sqlite3 get freshteez
+```
+
+The brand registry stores validated HTTPS URLs, optional colors, preferred social presets, template IDs and hashtags. See examples/brands.json for nine starter profiles (save one object per file for import). Colors, hashtags and template assignments are deliberately unset until approved. Duplicate IDs are rejected. Browser management, update/delete, logo/font assets and automatic application to rendering are not yet implemented.
