@@ -146,3 +146,11 @@ python -m renderer.branded_batch ./batch-001 ./campaign-001 --database templates
 ```
 
 Uses a saved brand's preferred presets (or repeated --preset overrides), optional --logo and --font SHA-256 asset IDs, and successful mockup manifest entries. Produces PNG files grouped by preset with an incremental provenance manifest. Assets must match the selected brand or be unassigned. Fit mode, generic safe areas and sequential processing are used. Up to 4500 exports, not benchmarked. Browser integration, product-specific titles, publishing and persistent queues remain pending.
+
+## PSD import (experimental inspection CLI)
+
+```sh
+python -m renderer.psd_import mockup.psd ./imported-mockup
+```
+
+Extracts a composite base PNG, compositable individual layers and inspection.json with layer bounds, visibility, kind, mask presence and Smart Object identification. Limits: 100 MiB, 12 MP canvas, 100 layers. Does not extract linked Smart Object contents, replace Smart Objects, export standalone masks, reproduce all Photoshop effects or automatically create print geometry. Use the template editor to define the print quadrilateral manually. Only import trusted, licensed PSD files; parsing is not sandboxed beyond existing container restrictions. Real-world PSD compatibility and browser import remain pending.
