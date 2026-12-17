@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "mockup-studio",
+  "services": {
+    "studio": {
+      "image": "ghcr.io/ploos-as/ploos-mockup-studio:REPLACE_TAG@sha256:REPLACE_DIGEST",
+      "networks": [
+        "private"
+      ],
+      "mounts": [
+        {
+          "type": "volume",
+          "source": "studio-data",
+          "target": "/data"
+        }
+      ]
+    }
+  },
+  "networks": {
+    "private": {}
+  },
+  "volumes": [
+    "studio-data"
+  ]
+}
