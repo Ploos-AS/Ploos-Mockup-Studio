@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile.studio
     ports:
       - "127.0.0.1:8080:8080"
+    environment:
+      STUDIO_API_TOKEN: ${STUDIO_API_TOKEN:-}
     read_only: true
     tmpfs:
       - /tmp:size=256m,mode=1777
