@@ -210,3 +210,7 @@ Use `--profile tiktok|youtube-shorts|instagram-reels|facebook-reels|pinterest-vi
 ### Video motion
 
 Use `--motion static|zoom-in|zoom-out|pan-left|pan-right|pan-up|pan-down|ken-burns` and `--strength 0.12` (range 0.02–0.25). Motion resets at each slide. Pan and zoom operate on the composed frame and may crop artwork or branding; review before publishing. Static remains the default. Motion uses FFmpeg zoompan with a doubled intermediate resolution and bounded filter threads. N150 performance and visual quality are not yet qualified.
+
+### Video transitions
+
+Use `--transition crossfade --transition-seconds 0.4` with two or more images. Other presets: cut, fade-black, fade-white, slide-left, slide-right, slide-up, slide-down, dissolve, wipe. Default is cut. Overlap is quantized to 30 fps and limited to 0.1–1.5 seconds and half the slide duration. Total duration decreases by one overlap per boundary. Motion may be combined with transitions; visual quality, memory and runtime on real hardware remain unqualified. The transition pipeline is experimental.
