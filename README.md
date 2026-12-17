@@ -206,3 +206,7 @@ Produces silent 1080x1920 H.264 MP4 at 30 fps, yuv420p, faststart. White fit bac
 ### Video profiles
 
 Use `--profile tiktok|youtube-shorts|instagram-reels|facebook-reels|pinterest-video|instagram-feed|square|youtube-landscape`, `--mode fit|crop` and `--background '#ffffff'`. Default remains vertical 1080x1920. These are composition presets, not verified platform upload requirements. Crop may remove artwork; review before publishing.
+
+### Video motion
+
+Use `--motion static|zoom-in|zoom-out|pan-left|pan-right|pan-up|pan-down|ken-burns` and `--strength 0.12` (range 0.02–0.25). Motion resets at each slide. Pan and zoom operate on the composed frame and may crop artwork or branding; review before publishing. Static remains the default. Motion uses FFmpeg zoompan with a doubled intermediate resolution and bounded filter threads. N150 performance and visual quality are not yet qualified.
