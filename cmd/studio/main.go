@@ -8,7 +8,7 @@ import (
  "os"
 )
 
-//go:embed index.html
+//go:embed index.html video.html
 var assets embed.FS
 
 func main() {
@@ -24,6 +24,13 @@ func main() {
   if err != nil { http.Error(w,"Editor unavailable",500); return }
   w.Write(data)
  })
+ mux.HandleFunc("GET /video",func(w http.ResponseWriter,r *http.Request){
+  w.Header().Set("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; frame-ancestors 'none'")
+  w.Header().Set("X-Content-Type-Options","nosniff")
+  w.Header().Set("Content-Type","text/html; charset=utf-8")
+  data,e:=assets.ReadFile("video.html");if e!=nil{http.Error(w,"Unavailable",500);return};w.Write(data)
+ })
+ mux.HandleFunc("POST /api/video",videoHandler)
  mux.HandleFunc("POST /api/render",renderHandler)
  mux.HandleFunc("POST /api/batch",batchHandler)
  mux.HandleFunc("POST /api/social",socialHandler)
