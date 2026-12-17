@@ -218,3 +218,7 @@ Use `--transition crossfade --transition-seconds 0.4` with two or more images. O
 ### Video text overlays
 
 Add `--title 'New collection' --campaign 'Summer' --cta 'Shop now' --website freshteez.no --text-color '#ffffff' --text-fade 0.3` to the video command. Optional `--font` accepts a trusted local font file. Text is rasterized with Pillow into a transparent layer, then composited after motion and transitions in a second FFmpeg pass. Generic safe margins are not platform-verified. Text fade is 0–0.5 seconds; no text means no extra pass. Brand and Commerce values are supplied manually for now. Review typography, contrast and cropping before publishing.
+
+### Video branding and end cards
+
+Use `--logo logo.png --logo-position top-right --logo-opacity 0.8 --end-seconds 3 --website example.com --cta 'Shop now' --qr-url https://example.com`. Logo positions include all four corners. End cards add 1–5 seconds (0 disables), with a short fade from black. QR generation is offline; verify the destination and scan the final encoded video before publishing. Logo/font files and brand values are supplied manually. Intro cards, automatic library lookup and brand profiles remain future work. Additional encoding passes increase CPU and temporary disk usage. Generic logo placement may conflict with text or platform UI. CI and actual video integration remain unqualified.
