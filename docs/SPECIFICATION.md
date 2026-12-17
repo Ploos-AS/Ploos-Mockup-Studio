@@ -28,3 +28,7 @@ Docker Compose, persistent data volume, non-root containers, localhost binding b
 
 ## Licensing
 MIT is the intended software license. Track template provenance and commercial-use rights independently. Never bundle unlicensed imagery.
+
+## Social export requirements
+
+Implement platform-neutral export presets and batch export packages as specified in [SOCIAL-EXPORT.md](SOCIAL-EXPORT.md). Static image support for Pinterest, Facebook and Instagram is required for v0.4.0. Add local FFmpeg video export after static export and branding are stable, before v1.0 if validated. Publishing integrations are optional and separate from rendering.
