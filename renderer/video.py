@@ -52,7 +52,7 @@ def transition_graph(count, seconds, transition, duration, vf):
     parts.append(f"[{previous}]format=yuv420p[out]")
     return ";".join(parts)
 
-def render(sources, output, seconds=3, profile="tiktok", mode="fit", background="#ffffff", motion="static", strength=0.12, transition="cut", transition_seconds=0.4, title="", campaign="", cta="", website="", text_color="#ffffff", font=None, text_fade=0.3, logo=None, logo_position="top-right", logo_opacity=0.8, end_seconds=0, qr_url=""):
+def render(sources, output, seconds=3, profile="tiktok", mode="fit", background="#ffffff", motion="static", strength=0.12, transition="cut", transition_seconds=0.4, title="", campaign="", cta="", website="", text_color="#ffffff", font=None, text_fade=0.3, logo=None, logo_position="top-right", logo_opacity=0.8, end_seconds=0, qr_url="", audio=None, audio_license="", audio_volume=0.25, audio_fade=0.5, audio_loop=True):
     import re
     if not isinstance(end_seconds,int) or not 0<=end_seconds<=5 or (qr_url and not end_seconds):
         raise ValueError("Invalid end card duration")
@@ -125,6 +125,11 @@ def render(sources, output, seconds=3, profile="tiktok", mode="fit", background=
             final=root/"final.mp4"
             subprocess.run([ffmpeg,"-nostdin","-loglevel","error","-i",str(result),"-loop","1","-framerate","30","-i",str(card),"-filter_complex_threads","1","-filter_complex",f"[0:v]setsar=1,setpts=PTS-STARTPTS[a];[1:v]trim=duration={end_seconds},setsar=1,format=yuv420p,fade=t=in:d=0.3,setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[out]","-map","[out]","-c:v","libx264","-threads","2","-preset","fast","-crf","20","-movflags","+faststart",str(final)],check=True,timeout=180,stdin=subprocess.DEVNULL)
             result=final
+        if audio:
+            from renderer.video_audio import attach
+            soundtrack=root/"soundtrack.mp4"
+            attach(result,audio,soundtrack,audio_license,audio_volume,audio_fade,audio_loop)
+            result=soundtrack
         os.link(result,output)
     return output
 
@@ -150,8 +155,13 @@ def main():
     p.add_argument("--logo-opacity",type=float,default=0.8)
     p.add_argument("--end-seconds",type=int,default=0)
     p.add_argument("--qr-url",default="")
+    p.add_argument("--audio")
+    p.add_argument("--audio-license",default="")
+    p.add_argument("--audio-volume",type=float,default=0.25)
+    p.add_argument("--audio-fade",type=float,default=0.5)
+    p.add_argument("--no-audio-loop",action="store_true")
     a=p.parse_args()
-    print(render(a.sources,a.output,a.seconds,a.profile,a.mode,a.background,a.motion,a.strength,a.transition,a.transition_seconds,a.title,a.campaign,a.cta,a.website,a.text_color,a.font,a.text_fade,a.logo,a.logo_position,a.logo_opacity,a.end_seconds,a.qr_url))
+    print(render(a.sources,a.output,a.seconds,a.profile,a.mode,a.background,a.motion,a.strength,a.transition,a.transition_seconds,a.title,a.campaign,a.cta,a.website,a.text_color,a.font,a.text_fade,a.logo,a.logo_position,a.logo_opacity,a.end_seconds,a.qr_url,a.audio,a.audio_license,a.audio_volume,a.audio_fade,not a.no_audio_loop))
 
 if __name__=="__main__":
     main()
