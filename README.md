@@ -112,3 +112,11 @@ python -m renderer.brands --database templates.sqlite3 get freshteez
 ```
 
 The brand registry stores validated HTTPS URLs, optional colors, preferred social presets, template IDs and hashtags. See examples/brands.json for nine starter profiles (save one object per file for import). Colors, hashtags and template assignments are deliberately unset until approved. Duplicate IDs are rejected. Browser management, update/delete, logo/font assets and automatic application to rendering are not yet implemented.
+
+## Brand overlays (experimental CLI)
+
+```sh
+python -m renderer.overlay pin.png branded.png --brand brand.json --title 'Product name' --campaign 'New collection' --logo logo.png
+```
+
+Adds optional campaign and product text at the top, a domain footer and optional logo. Uses brand colors named text and overlay, optional local font, configurable horizontal margin and top/bottom reserved areas. Default reserved areas are generic, not verified platform safe zones. Use an individual brand profile JSON object. PNG/JPEG output is exclusive; originals remain unchanged. Browser integration, arbitrary positioning, batch integration and font/logo asset management remain pending.
