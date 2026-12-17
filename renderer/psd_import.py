@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from psd_tools import PSDImage
 
-def inspect(source, output):
+def inspect(source, output, preview_only=False):
     source, output=Path(source),Path(output)
     if source.suffix.lower()!=".psd" or source.stat().st_size>100*1024*1024:
         raise ValueError("Expected PSD up to 100 MiB")
@@ -29,7 +29,7 @@ def inspect(source, output):
         bbox=list(layer.bbox)
         item={"index":i,"name":layer.name,"kind":layer.kind,"visible":layer.is_visible(),"bbox":bbox,"smart_object":layer.kind=="smartobject","has_mask":layer.has_mask()}
         report["layers"].append(item)
-        if layer.is_group():
+        if preview_only or layer.is_group():
             continue
         if (bbox[2]-bbox[0])*(bbox[3]-bbox[1])>12000000:
             item["warning"]="Layer exceeds pixel limit"
@@ -49,8 +49,9 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("source")
     p.add_argument("output")
+    p.add_argument("--preview-only",action="store_true")
     a=p.parse_args()
-    print(json.dumps(inspect(a.source,a.output),indent=2))
+    print(json.dumps(inspect(a.source,a.output,a.preview_only),indent=2))
 
 if __name__=="__main__":
     main()
