@@ -77,3 +77,7 @@ python -m renderer.batch --database templates.sqlite3 --artwork-dir ./designs --
 ```
 
 Processes up to 500 combinations sequentially, writes numbered PNG files under template ID folders, emits JSON progress and atomically updates manifest.json. Invalid artwork is recorded and the remaining jobs continue. Output directory must not exist. Exit status 1 indicates partial failure. Web job queue, cancellation, retry, storage quotas and ZIP export are not implemented yet.
+
+## Browser batch export
+
+Select up to 10 PNG artworks and 5 stored templates, with at most 20 combinations per request. The server runs a single synchronous batch (90-second render timeout) and returns a ZIP with manifest.json. Uploaded artworks are numbered in selection order. The shared temporary filesystem limit still applies; large outputs may fail. No persistent queue, live per-item progress, cancellation or retry yet. The CLI supports larger batches.
