@@ -34,7 +34,25 @@ def motion_filter(motion, seconds, width, height, strength=0.12):
         y = f"(ih-ih/zoom)*({t})" if motion=="pan-down" else f"(ih-ih/zoom)*(1-({t}))"
     return f"scale={width*2}:{height*2}:flags=lanczos,zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={width}x{height}:fps=30,format=yuv420p"
 
-def render(sources, output, seconds=3, profile="tiktok", mode="fit", background="#ffffff", motion="static", strength=0.12):
+TRANSITIONS = {"cut": None, "crossfade": "fade", "fade-black": "fadeblack", "fade-white": "fadewhite", "slide-left": "slideleft", "slide-right": "slideright", "slide-up": "slideup", "slide-down": "slidedown", "dissolve": "dissolve", "wipe": "wipeleft"}
+
+def transition_graph(count, seconds, transition, duration, vf):
+    if transition not in TRANSITIONS or not 0.1 <= duration <= min(1.5, seconds/2):
+        raise ValueError("Invalid transition or duration")
+    if count < 2 or transition == "cut":
+        return None
+    duration = round(duration*30)/30
+    parts = [f"[{i}:v]{vf},trim=duration={seconds},setpts=PTS-STARTPTS,setsar=1,settb=1/30,format=yuv444p[v{i}]" for i in range(count)]
+    previous = "v0"
+    for i in range(1,count):
+        label = f"x{i}"
+        offset = i*(seconds-duration)
+        parts.append(f"[{previous}][v{i}]xfade=transition={TRANSITIONS[transition]}:duration={duration:.9f}:offset={offset:.9f}[{label}]")
+        previous = label
+    parts.append(f"[{previous}]format=yuv420p[out]")
+    return ";".join(parts)
+
+def render(sources, output, seconds=3, profile="tiktok", mode="fit", background="#ffffff", motion="static", strength=0.12, transition="cut", transition_seconds=0.4):
     import re
     if profile not in PROFILES or mode not in ("fit", "crop") or not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
         raise ValueError("Invalid profile, mode or background")
@@ -47,6 +65,7 @@ def render(sources, output, seconds=3, profile="tiktok", mode="fit", background=
         raise ValueError("Choose a new MP4 output")
     if not 1<=len(sources)<=10 or not 1<=seconds<=6:
         raise ValueError("Use 1–10 images and 1–6 seconds per image")
+    graph = transition_graph(len(sources), seconds, transition, transition_seconds, vf)
     ffmpeg=shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("FFmpeg is required")
@@ -65,7 +84,18 @@ def render(sources, output, seconds=3, profile="tiktok", mode="fit", background=
                 frame.paste(im,((width-im.width)//2,(height-im.height)//2),im)
                 frame.save(root/f"frame-{i:03d}.png")
         result=root/"video.mp4"
-        subprocess.run([ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-framerate",f"1/{seconds}","-i",str(root/"frame-%03d.png"),"-filter_threads","1","-vf",vf,"-c:v","libx264","-threads","2","-preset","fast","-crf","20","-an","-movflags","+faststart","-t",str(len(sources)*seconds),str(result)],check=True,timeout=180,stdin=subprocess.DEVNULL)
+        command=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error"]
+        if graph:
+            for i in range(len(sources)):
+                command += ["-threads","1","-framerate",f"1/{seconds}","-i",str(root/f"frame-{i:03d}.png")]
+            # A single still needs explicit repetition for the static filter.
+            if motion=="static":
+                graph=graph.replace("fps=30,format=yuv420p,trim",f"tpad=stop_mode=clone:stop_duration={seconds},fps=30,format=yuv420p,trim")
+            command += ["-filter_complex_threads","1","-filter_complex",graph,"-map","[out]"]
+        else:
+            command += ["-framerate",f"1/{seconds}","-i",str(root/"frame-%03d.png"),"-filter_threads","1","-vf",vf]
+        command += ["-c:v","libx264","-threads","2","-preset","fast","-crf","20","-an","-movflags","+faststart","-t",str(len(sources)*seconds),str(result)]
+        subprocess.run(command,check=True,timeout=180,stdin=subprocess.DEVNULL)
         os.link(result,output)
     return output
 
@@ -79,8 +109,10 @@ def main():
     p.add_argument("--background",default="#ffffff")
     p.add_argument("--motion",choices=MOTIONS,default="static")
     p.add_argument("--strength",type=float,default=0.12)
+    p.add_argument("--transition",choices=TRANSITIONS,default="cut")
+    p.add_argument("--transition-seconds",type=float,default=0.4)
     a=p.parse_args()
-    print(render(a.sources,a.output,a.seconds,a.profile,a.mode,a.background,a.motion,a.strength))
+    print(render(a.sources,a.output,a.seconds,a.profile,a.mode,a.background,a.motion,a.strength,a.transition,a.transition_seconds))
 
 if __name__=="__main__":
     main()
