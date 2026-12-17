@@ -158,3 +158,7 @@ Extracts a composite base PNG, compositable individual layers and inspection.jso
 ## PSD Import Studio
 
 Browser inspection accepts trusted PSD files up to 32 MiB. It returns a composite and layer metadata only (no individual layer PNGs), with a 45-second timeout. Select a layer to suggest rectangular print bounds or use manual corners. Verify the composite is free of placeholder artwork before saving a template. Smart Object replacement and perspective recovery are not implemented. Browser end-to-end tests remain pending.
+
+## Integration API v1
+
+Set STUDIO_API_TOKEN to a randomly generated secret of at least 32 characters before starting Compose. The versioned API is disabled otherwise. See docs/API.md. The existing browser endpoints remain local-only and are not protected by this token; do not expose the Studio port directly to untrusted networks.
