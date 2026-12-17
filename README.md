@@ -124,3 +124,7 @@ Adds optional campaign and product text at the top, a domain footer and optional
 ## Brand Studio (initial browser manager)
 
 Create and load brand profiles, set text/overlay colors and hashtags, and save currently selected social presets and batch templates as preferences. Apply a saved brand's social presets using the dedicated button. Existing IDs are not overwritten; use a new ID to save a copy. Logo/font libraries, overlay previews, updates/deletion and automatic branded batch export remain pending.
+
+## Visual Overlay Studio
+
+Select a saved brand, choose the latest social preview, mockup or uploaded image, optionally upload a logo, enter campaign/product text and adjust margins. Render a server-side preview and download PNG. The endpoint uses temporary files, a shared render slot and a 45-second timeout. Fonts and logos are not yet persisted; layout positions remain fixed and safe areas are generic. Browser end-to-end testing remains pending.
