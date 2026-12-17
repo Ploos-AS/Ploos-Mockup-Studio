@@ -30,6 +30,7 @@ func main() {
  mux.HandleFunc("POST /api/templates",libraryHandler)
  mux.HandleFunc("GET /api/brands",brandsHandler)
  mux.HandleFunc("POST /api/brands",brandsHandler)
+ mux.HandleFunc("POST /api/overlay",overlayHandler)
  mux.HandleFunc("GET /healthz",func(w http.ResponseWriter,r *http.Request){w.Write([]byte("ok\n"))})
  server := &http.Server{Addr:addr,Handler:mux,ReadHeaderTimeout:5*time.Second,ReadTimeout:60*time.Second,WriteTimeout:120*time.Second,IdleTimeout:60*time.Second}
  log.Printf("Mockup Studio listening on %s",addr)
