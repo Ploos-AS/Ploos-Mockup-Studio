@@ -226,3 +226,9 @@ Use `--logo logo.png --logo-position top-right --logo-opacity 0.8 --end-seconds 
 ### Video audio
 
 Add `--audio music.wav --audio-license 'Original recording; commercial rights held by operator' --audio-volume 0.25 --audio-fade 0.5`. Local MP3/WAV/OGG up to 50 MiB; AAC stereo 48 kHz 128 kbps. Audio loops by default; `--no-audio-loop` pads short tracks with silence. Audio is attached after end cards without re-encoding video. License note is embedded in MP4 comment metadata, not independently verified and may be stripped by platforms. No audio means silent output. Persistent audio library and license evidence management remain future work. Only use trusted local files and audio cleared for commercial use. CI and real audio integration remain unqualified.
+
+### Batch video campaigns
+
+`python -m renderer.video_batch ./batch-001 ./videos-001 --database templates.sqlite3 --brand freshteez --preset tiktok --preset pinterest-video --campaign 'New collection' --motion ken-burns --end-seconds 2`
+
+Reads successful mockup manifest rows, groups by exact artwork identity, and renders sequentially into profile folders. Maximum 100 exports, 10 unique source images per artwork. Brand URL and text color come from the database; optional logo/font asset digests are checked against the brand. Optional audio requires license metadata. Each completed job updates an atomic manifest with status, source paths and successful output SHA256. Nonzero exit on partial failure. Use original mockup batches rather than already branded social images to avoid duplicate overlays. No persistent queue, resume, automatic product mapping or disk quota yet. Tests mock rendering; actual batch encoding and N150 performance remain unqualified.
