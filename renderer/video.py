@@ -52,7 +52,7 @@ def transition_graph(count, seconds, transition, duration, vf):
     parts.append(f"[{previous}]format=yuv420p[out]")
     return ";".join(parts)
 
-def render(sources, output, seconds=3, profile="tiktok", mode="fit", background="#ffffff", motion="static", strength=0.12, transition="cut", transition_seconds=0.4):
+def render(sources, output, seconds=3, profile="tiktok", mode="fit", background="#ffffff", motion="static", strength=0.12, transition="cut", transition_seconds=0.4, title="", campaign="", cta="", website="", text_color="#ffffff", font=None, text_fade=0.3):
     import re
     if profile not in PROFILES or mode not in ("fit", "crop") or not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
         raise ValueError("Invalid profile, mode or background")
@@ -96,6 +96,20 @@ def render(sources, output, seconds=3, profile="tiktok", mode="fit", background=
             command += ["-framerate",f"1/{seconds}","-i",str(root/"frame-%03d.png"),"-filter_threads","1","-vf",vf]
         command += ["-c:v","libx264","-threads","2","-preset","fast","-crf","20","-an","-movflags","+faststart","-t",str(len(sources)*seconds),str(result)]
         subprocess.run(command,check=True,timeout=180,stdin=subprocess.DEVNULL)
+        if any((title,campaign,cta,website)):
+            from renderer.video_text import layer
+            if not 0 <= text_fade <= 0.5:
+                raise ValueError("Invalid text fade")
+            overlay=root/"text.png"
+            layer(overlay,width,height,title,campaign,cta,website,text_color,font)
+            duration=len(sources)*seconds-(len(sources)-1)*round(transition_seconds*30)/30 if graph else len(sources)*seconds
+            filter_graph="[1:v]format=rgba"
+            if text_fade:
+                filter_graph+=f",fade=t=in:st=0:d={text_fade}:alpha=1,fade=t=out:st={duration-text_fade}:d={text_fade}:alpha=1"
+            filter_graph+="[text];[0:v][text]overlay=shortest=1,format=yuv420p[out]"
+            branded=root/"branded.mp4"
+            subprocess.run([ffmpeg,"-nostdin","-loglevel","error","-i",str(result),"-loop","1","-framerate","30","-i",str(overlay),"-filter_complex_threads","1","-filter_complex",filter_graph,"-map","[out]","-c:v","libx264","-threads","2","-preset","fast","-crf","20","-an","-movflags","+faststart","-t",str(duration),str(branded)],check=True,timeout=180,stdin=subprocess.DEVNULL)
+            result=branded
         os.link(result,output)
     return output
 
@@ -111,8 +125,13 @@ def main():
     p.add_argument("--strength",type=float,default=0.12)
     p.add_argument("--transition",choices=TRANSITIONS,default="cut")
     p.add_argument("--transition-seconds",type=float,default=0.4)
+    for field in ("title","campaign","cta","website"):
+        p.add_argument("--"+field,default="")
+    p.add_argument("--text-color",default="#ffffff")
+    p.add_argument("--font")
+    p.add_argument("--text-fade",type=float,default=0.3)
     a=p.parse_args()
-    print(render(a.sources,a.output,a.seconds,a.profile,a.mode,a.background,a.motion,a.strength,a.transition,a.transition_seconds))
+    print(render(a.sources,a.output,a.seconds,a.profile,a.mode,a.background,a.motion,a.strength,a.transition,a.transition_seconds,a.title,a.campaign,a.cta,a.website,a.text_color,a.font,a.text_fade))
 
 if __name__=="__main__":
     main()
