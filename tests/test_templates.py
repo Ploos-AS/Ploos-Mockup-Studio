@@ -30,3 +30,14 @@ class TemplateTests(unittest.TestCase):
             manifest.write_text(json.dumps(cfg))
             with self.assertRaises(ValueError):
                 render_template(manifest,root/"art.png",root/"bad.png")
+
+    def test_displacement(self):
+        from renderer.templates import displace
+        layer = Image.new("RGBA",(20,20))
+        layer.putpixel((10,10),(255,0,0,255))
+        neutral = Image.new("RGB",(20,20),(128,128,0))
+        self.assertEqual(displace(layer,neutral,8).tobytes(),layer.tobytes())
+        shifted = Image.new("RGB",(20,20),(192,128,0))
+        self.assertEqual(displace(layer,shifted,8).getpixel((6,10)),(255,0,0,255))
+        with self.assertRaises(ValueError):
+            displace(layer,neutral,100)
