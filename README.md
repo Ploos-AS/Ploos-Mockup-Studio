@@ -180,3 +180,11 @@ python -m renderer.commerce_connector cattees.pinterest.csv catalog.json --store
 ```
 
 Maps product IDs, group IDs, titles, descriptions, HTTPS purchase and image URLs into a local versioned catalog with source SHA-256. Requires an explicitly verified purchase hostname. Does not fetch images, validate current offers or storefront path roots, publish, or match artwork automatically. No shared database access. Maximum 32 MiB and 50,000 rows. Actual exporter interoperability is pending; synthetic CSV tests only. If no eligible private CSV exists, the pilot cannot run until a suitable Commerce export is available.
+
+## Product marketing packages (experimental CLI)
+
+```sh
+python -m renderer.marketing_package catalog.json PRODUCT_ID ./campaign-001 package.zip --artwork cat.png --caption 'New collection' --hashtags '#cats' --alt 'Cat design on shirt'
+```
+
+Explicitly match a Commerce product ID and exact artwork identifier to successful branded batch manifest entries for the same store. The operator must verify that the artwork really belongs to the product. Includes platform PNGs, product.json, captions with purchase URL, hashtags, reviewed alt text and image SHA-256 manifest. Up to 100 images and 512 MiB of image data. No automatic publication, video, original artwork, per-image alt text or browser workflow. ZIP writes are exclusive but not atomic; discard incomplete archives on failure. Synthetic integration tests only until a real catalog and batch are qualified.
