@@ -6,7 +6,7 @@ A planned self-hosted mockup generation studio for print-on-demand, e-commerce a
 
 ## Status
 
-Pre-alpha: CLI renderer and experimental perspective templates implemented; CI and deployment verification pending. No web UI yet.
+Pre-alpha: CLI renderer and experimental perspective templates implemented; initial CLI/template CI passed; displacement verification pending. No web UI yet.
 
 ## Goals
 
@@ -56,4 +56,4 @@ python -m renderer template.json design.png mockup.png --template
 python -m unittest discover -s tests
 ```
 
-See [template example](examples/template.json). Supply your own licensed base image and adjust canvas and print coordinates. Optional mask and shading maps must match the canvas. Displacement is not yet implemented. Output must be a new PNG file.
+See [template example](examples/template.json). Supply your own licensed base image and adjust canvas and print coordinates. Optional mask and shading maps must match the canvas. Optional displacement maps use red/green inverse X/Y offsets (128 neutral), with displacement_strength in pixels (0–64, default 8). Template images are limited to 12 megapixels. Output must be a new PNG file.
