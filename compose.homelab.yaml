@@ -1,0 +1,7 @@
+services:
+  studio:
+    mem_limit: 4g
+    cpus: 2.0
+    pids_limit: 192
+    tmpfs:
+      - /tmp:size=768m,mode=1777
