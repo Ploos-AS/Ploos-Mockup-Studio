@@ -188,3 +188,7 @@ python -m renderer.marketing_package catalog.json PRODUCT_ID ./campaign-001 pack
 ```
 
 Explicitly match a Commerce product ID and exact artwork identifier to successful branded batch manifest entries for the same store. The operator must verify that the artwork really belongs to the product. Includes platform PNGs, product.json, captions with purchase URL, hashtags, reviewed alt text and image SHA-256 manifest. Up to 100 images and 512 MiB of image data. No automatic publication, video, original artwork, per-image alt text or browser workflow. ZIP writes are exclusive but not atomic; discard incomplete archives on failure. Synthetic integration tests only until a real catalog and batch are qualified.
+
+## Deployment
+
+See [deployment and backup guide](docs/DEPLOYMENT.md) for local Compose, readiness, release images and the experimental Ploos Deploy manifest scaffold.
