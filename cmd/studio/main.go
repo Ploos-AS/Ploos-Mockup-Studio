@@ -16,15 +16,16 @@ func main() {
  if addr == "" { addr = "127.0.0.1:8080" }
  mux := http.NewServeMux()
  mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-  w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; frame-ancestors 'none'")
+  w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
   w.Header().Set("X-Content-Type-Options","nosniff")
   w.Header().Set("Content-Type","text/html; charset=utf-8")
   data, err := assets.ReadFile("index.html")
   if err != nil { http.Error(w,"Editor unavailable",500); return }
   w.Write(data)
  })
+ mux.HandleFunc("POST /api/render",renderHandler)
  mux.HandleFunc("GET /healthz",func(w http.ResponseWriter,r *http.Request){w.Write([]byte("ok\n"))})
- server := &http.Server{Addr:addr,Handler:mux,ReadHeaderTimeout:5*time.Second,WriteTimeout:15*time.Second,IdleTimeout:60*time.Second}
+ server := &http.Server{Addr:addr,Handler:mux,ReadHeaderTimeout:5*time.Second,ReadTimeout:60*time.Second,WriteTimeout:120*time.Second,IdleTimeout:60*time.Second}
  log.Printf("Mockup Studio listening on %s",addr)
  log.Fatal(server.ListenAndServe())
 }
