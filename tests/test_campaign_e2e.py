@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 from PIL import Image
 from renderer.batch import batch
+from renderer.assets import operate as assets
 from renderer.brands import operate
 from renderer.video_batch import run
 from renderer.video_package import build
@@ -29,6 +30,9 @@ class CampaignQualification(unittest.TestCase):
                     Image.new("RGBA",(200,200),color).save(base)
                     conn.execute("INSERT INTO templates VALUES (?,?,?)",(name,json.dumps(cfg),base.read_bytes()))
             operate(db,"add",profile={"id":"test","name":"Test","url":"https://example.com"})
+            logo=root/"logo.png"
+            Image.new("RGBA",(100,100),"green").save(logo)
+            mark=assets(db,"add",source=logo,kind="logo",name="Test logo",license="Synthetic fixture",brand="test")["digest"]
             mockups=root/"mockups"
             self.assertTrue(all(r["status"]=="success" for r in batch(db,art,mockups,["shirt","hoodie"])))
             audio=root/"audio.wav"
@@ -38,7 +42,7 @@ class CampaignQualification(unittest.TestCase):
                 w.setframerate(8000)
                 w.writeframes(bytes(8000))
             videos=root/"videos"
-            results=run(mockups,videos,db,"test",["square"],campaign="Test campaign",seconds=1,motion="ken-burns",transition="crossfade",audio=audio,audio_license="Synthetic test silence",end_seconds=1)
+            results=run(mockups,videos,db,"test",["square"],campaign="Test campaign",seconds=1,motion="ken-burns",transition="crossfade",logo=mark,audio=audio,audio_license="Synthetic test silence",end_seconds=1)
             self.assertEqual(len(results),1)
             self.assertEqual(results[0]["status"],"success",results[0])
             catalog=root/"catalog.json"
