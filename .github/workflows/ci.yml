@@ -10,6 +10,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: ffmpeg -version && ffprobe -version
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
       - run: docker build -t ploos-mockup-studio .
@@ -23,8 +25,17 @@ jobs:
           go-version: '1.23'
       - run: go test ./...
       - run: go vet ./...
-      - run: docker compose up -d --build
+      - run: docker compose up -d --build --wait --wait-timeout 120
       - run: curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/healthz
       - run: curl --fail http://127.0.0.1:8080/
+      - run: curl --fail http://127.0.0.1:8080/readyz
+      - run: curl --fail http://127.0.0.1:8080/video
+      - name: Browser video endpoint smoke test
+        run: |
+          docker compose exec -T studio python -c 'from PIL import Image; import sys; Image.new("RGB",(100,100),"blue").save(sys.stdout.buffer,format="PNG")' > /tmp/studio-fixture.png
+          curl --fail --max-time 110 -H 'X-Studio-Render: 1' -F 'images=@/tmp/studio-fixture.png' -F 'profile=square' -F 'seconds=1' http://127.0.0.1:8080/api/video -o /tmp/studio-video.mp4
+          docker compose exec -T studio ffprobe -v error -show_entries stream=codec_name,width,height -of json -i pipe:0 < /tmp/studio-video.mp4
+      - if: failure()
+        run: docker compose logs --no-color
       - if: always()
-        run: docker compose down
+        run: docker compose down -v
