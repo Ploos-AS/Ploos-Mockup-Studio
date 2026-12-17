@@ -1,2 +1,43 @@
-# Ploos-Mockup-Studio
-Ploos-Mockup-Studio
+# Ploos Mockup Studio
+
+**Create once. Showcase everywhere.**
+
+A planned self-hosted mockup generation studio for print-on-demand, e-commerce and social media. Build reusable templates and render product images locally without per-render fees or mandatory cloud services.
+
+## Status
+
+Pre-alpha: specification phase. No working application or deployment is available yet.
+
+## Goals
+
+- Transparent PNG artwork, reusable photographic templates and non-destructive rendering.
+- T-shirts first; hoodies, mugs and posters later.
+- Perspective, print masks, fabric shading and optional displacement.
+- Batch rendering, brand profiles and Pinterest-ready 1000 × 1500 exports.
+- Browser-based workflow suitable for Chromebook.
+- CPU-only Docker deployment on AMD64 and ARM64.
+- Optional integrations with Ploos Asset Studio, Ploos Commerce and Ploos Deploy.
+
+## Architecture
+
+Go HTTP service, SQLite job metadata, local filesystem assets, Python/Pillow/OpenCV renderer and HTML/HTMX interface. Prefer Alpine where dependencies build reliably; use a slim Debian renderer image if necessary.
+
+## Roadmap
+
+| Version | Target |
+| --- | --- |
+| 0.0.1 | Bootstrap, CLI renderer, fixtures, tests and Docker |
+| 0.1.0 | Perspective, masks, shading and displacement |
+| 0.2.0 | Template editor |
+| 0.3.0 | Batch jobs |
+| 0.4.0 | Social export presets |
+| 0.5.0 | Brand profiles |
+| 0.6.0 | Limited PSD import, subject to feasibility |
+| 0.7.0 | API and optional integrations |
+| 1.0.0 | Validated production release |
+
+See [technical specification](docs/SPECIFICATION.md) and [agent instructions](AGENTS.md).
+
+Planned license: MIT. Template and artwork rights remain separate from software licensing.
+
+Developed by Ploos AS.
