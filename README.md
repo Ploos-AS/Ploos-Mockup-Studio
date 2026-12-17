@@ -138,3 +138,11 @@ python -m renderer.assets --database templates.sqlite3 extract SHA256 exported-l
 ```
 
 Stores PNG logos/watermarks and TTF/OTF fonts as SQLite blobs with required license metadata, optional attribution and brand ID. Maximum 10 MiB per asset, 12 MP for images. Duplicate bytes are rejected by SHA-256; extraction verifies integrity and refuses overwrite. Brand ID is metadata only, not a foreign key. Browser management, shared asset associations, storage quotas, deletion and automatic overlay integration remain pending. License metadata does not independently verify usage rights.
+
+## Branded batch export (experimental CLI)
+
+```sh
+python -m renderer.branded_batch ./batch-001 ./campaign-001 --database templates.sqlite3 --brand freshteez --campaign 'New collection'
+```
+
+Uses a saved brand's preferred presets (or repeated --preset overrides), optional --logo and --font SHA-256 asset IDs, and successful mockup manifest entries. Produces PNG files grouped by preset with an incremental provenance manifest. Assets must match the selected brand or be unassigned. Fit mode, generic safe areas and sequential processing are used. Up to 4500 exports, not benchmarked. Browser integration, product-specific titles, publishing and persistent queues remain pending.
