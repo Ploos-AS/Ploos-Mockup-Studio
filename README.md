@@ -222,3 +222,7 @@ Add `--title 'New collection' --campaign 'Summer' --cta 'Shop now' --website fre
 ### Video branding and end cards
 
 Use `--logo logo.png --logo-position top-right --logo-opacity 0.8 --end-seconds 3 --website example.com --cta 'Shop now' --qr-url https://example.com`. Logo positions include all four corners. End cards add 1–5 seconds (0 disables), with a short fade from black. QR generation is offline; verify the destination and scan the final encoded video before publishing. Logo/font files and brand values are supplied manually. Intro cards, automatic library lookup and brand profiles remain future work. Additional encoding passes increase CPU and temporary disk usage. Generic logo placement may conflict with text or platform UI. CI and actual video integration remain unqualified.
+
+### Video audio
+
+Add `--audio music.wav --audio-license 'Original recording; commercial rights held by operator' --audio-volume 0.25 --audio-fade 0.5`. Local MP3/WAV/OGG up to 50 MiB; AAC stereo 48 kHz 128 kbps. Audio loops by default; `--no-audio-loop` pads short tracks with silence. Audio is attached after end cards without re-encoding video. License note is embedded in MP4 comment metadata, not independently verified and may be stripped by platforms. No audio means silent output. Persistent audio library and license evidence management remain future work. Only use trusted local files and audio cleared for commercial use. CI and real audio integration remain unqualified.
