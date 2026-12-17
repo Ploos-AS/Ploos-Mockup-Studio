@@ -128,3 +128,13 @@ Create and load brand profiles, set text/overlay colors and hashtags, and save c
 ## Visual Overlay Studio
 
 Select a saved brand, choose the latest social preview, mockup or uploaded image, optionally upload a logo, enter campaign/product text and adjust margins. Render a server-side preview and download PNG. The endpoint uses temporary files, a shared render slot and a 45-second timeout. Fonts and logos are not yet persisted; layout positions remain fixed and safe areas are generic. Browser end-to-end testing remains pending.
+
+## Logo and font library (experimental CLI)
+
+```sh
+python -m renderer.assets --database templates.sqlite3 add logo.png --kind logo --name 'Store logo' --license 'Owned artwork' --brand freshteez
+python -m renderer.assets --database templates.sqlite3 list
+python -m renderer.assets --database templates.sqlite3 extract SHA256 exported-logo.png
+```
+
+Stores PNG logos/watermarks and TTF/OTF fonts as SQLite blobs with required license metadata, optional attribution and brand ID. Maximum 10 MiB per asset, 12 MP for images. Duplicate bytes are rejected by SHA-256; extraction verifies integrity and refuses overwrite. Brand ID is metadata only, not a foreign key. Browser management, shared asset associations, storage quotas, deletion and automatic overlay integration remain pending. License metadata does not independently verify usage rights.
