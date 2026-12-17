@@ -14,3 +14,17 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: docker build -t ploos-mockup-studio .
       - run: docker run --rm ploos-mockup-studio --help
+  studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - run: go test ./...
+      - run: go vet ./...
+      - run: docker compose up -d --build
+      - run: curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/healthz
+      - run: curl --fail http://127.0.0.1:8080/
+      - if: always()
+        run: docker compose down
