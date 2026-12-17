@@ -37,10 +37,12 @@ def motion_filter(motion, seconds, width, height, strength=0.12):
 TRANSITIONS = {"cut": None, "crossfade": "fade", "fade-black": "fadeblack", "fade-white": "fadewhite", "slide-left": "slideleft", "slide-right": "slideright", "slide-up": "slideup", "slide-down": "slidedown", "dissolve": "dissolve", "wipe": "wipeleft"}
 
 def transition_graph(count, seconds, transition, duration, vf):
-    if transition not in TRANSITIONS or not 0.1 <= duration <= min(1.5, seconds/2):
-        raise ValueError("Invalid transition or duration")
+    if transition not in TRANSITIONS:
+        raise ValueError("Invalid transition")
     if count < 2 or transition == "cut":
         return None
+    if not 0.1 <= duration <= min(1.5, seconds/2):
+        raise ValueError("Invalid transition or duration")
     duration = round(duration*30)/30
     parts = [f"[{i}:v]{vf},trim=duration={seconds},setpts=PTS-STARTPTS,setsar=1,settb=1/30,format=yuv444p[v{i}]" for i in range(count)]
     previous = "v0"
