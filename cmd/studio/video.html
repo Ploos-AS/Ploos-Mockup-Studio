@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Studio</title>
+<style>body{background:#161a20;color:#eee;font:16px system-ui;margin:24px auto;max-width:1000px;padding:0 16px}a{color:#9bd1ff}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}form{display:grid;gap:12px}label{display:grid;gap:5px}input,select,button{font:inherit;padding:9px;background:#272e38;color:#fff;border:1px solid #586473;border-radius:5px;min-width:0}video{width:100%;max-height:70vh;background:#000}button{cursor:pointer}button:disabled{opacity:.5}#timeline{display:flex;flex-wrap:wrap;gap:5px}#timeline span{background:#35485d;padding:6px;overflow-wrap:anywhere;max-width:100%}@media(max-width:650px){main{grid-template-columns:1fr}}</style>
+<a href="/">← Mockup Studio</a><h1>Video Studio</h1><main><form id="form">
+<label>Product images (1–5, in selection order)<input type="file" name="images" accept="image/png,image/jpeg" multiple required></label><div id="timeline"></div>
+<label>Export profile<select name="profile"></select></label>
+<label>Seconds per image<input name="seconds" type="number" min="1" max="6" value="3" required></label>
+<label>Motion<select name="motion"></select></label><label>Motion strength<input name="strength" type="number" min=".02" max=".25" step=".01" value=".12"></label>
+<label>Transition<select name="transition"></select></label><label>Transition seconds<input name="transition-seconds" type="number" min=".1" max="1.5" step=".1" value=".4"></label>
+<label>Fit mode<select name="mode"><option>fit</option><option>crop</option></select></label><label>Background<input name="background" type="color" value="#ffffff"></label>
+<label>Brand<select id="brand"><option value="">Manual</option></select></label>
+<label>Title<input name="title" maxlength="160"></label><label>Campaign<input name="campaign" maxlength="160"></label><label>Call to action<input name="cta" maxlength="160"></label><label>Website<input name="website" maxlength="160"></label><label>Text color<input name="text-color" type="color" value="#ffffff"></label>
+<label>End card seconds<input name="end-seconds" type="number" min="0" max="5" value="0"></label><label>QR URL (optional HTTPS)<input name="qr-url" type="url" maxlength="500"></label>
+<button id="render">Render video</button></form><section><video id="preview" controls playsinline></video><p id="status" role="status">Choose images to begin.</p><a id="download" hidden download="campaign.mp4">Download MP4</a></section></main>
+<script>
+const form=document.querySelector('#form'),status=document.querySelector('#status'),preview=document.querySelector('#preview'),download=document.querySelector('#download'),button=document.querySelector('#render');
+let url=null;
+for(const [key,values] of Object.entries({profile:'tiktok youtube-shorts instagram-reels facebook-reels pinterest-video instagram-feed square youtube-landscape',motion:'static zoom-in zoom-out pan-left pan-right pan-up pan-down ken-burns',transition:'cut crossfade fade-black fade-white slide-left slide-right slide-up slide-down dissolve wipe'})){for(const v of values.split(' '))form.elements[key].add(new Option(v,v));}
+form.elements.images.onchange=()=>{const t=document.querySelector('#timeline');t.replaceChildren();Array.from(form.elements.images.files).forEach((f,i)=>{const s=document.createElement('span');s.textContent=(i+1)+'. '+f.name;t.append(s);});};
+const brand=document.querySelector('#brand');let brands=[];
+fetch('/api/brands').then(r=>r.ok?r.json():[]).then(data=>{if(Array.isArray(data)){brands=data;for(const b of brands)brand.add(new Option(b.name,b.id));}}).catch(()=>{});
+brand.onchange=()=>{const b=brands.find(x=>x.id===brand.value);if(b){form.elements.website.value=b.url;form.elements['text-color'].value=b.colors?.text||'#ffffff';}};
+form.onsubmit=async e=>{e.preventDefault();const files=Array.from(form.elements.images.files);if(files.length>5||files.some(f=>f.size>10*1024*1024)||files.reduce((s,f)=>s+f.size,0)>30*1024*1024){status.textContent='Upload limit exceeded';return;}button.disabled=true;status.textContent='Rendering…';download.hidden=true;preview.removeAttribute('src');preview.load();if(url){URL.revokeObjectURL(url);url=null;}try{const r=await fetch('/api/video',{method:'POST',headers:{'X-Studio-Render':'1'},body:new FormData(form)});if(!r.ok)throw new Error(await r.text());url=URL.createObjectURL(await r.blob());preview.src=url;download.href=url;download.hidden=false;status.textContent='Ready';}catch(e){status.textContent=e.message;}finally{button.disabled=false;}};
+</script></html>
