@@ -192,3 +192,13 @@ Explicitly match a Commerce product ID and exact artwork identifier to successfu
 ## Deployment
 
 See [deployment and backup guide](docs/DEPLOYMENT.md) for local Compose, readiness, release images and the experimental Ploos Deploy manifest scaffold.
+
+## Video engine (experimental CLI)
+
+Requires FFmpeg with libx264; included in the Studio Dockerfile. Review FFmpeg and codec distribution licensing before publishing images.
+
+```sh
+python -m renderer.video campaign.mp4 mockup1.png mockup2.png --seconds 3
+```
+
+Produces silent 1080x1920 H.264 MP4 at 30 fps, yuv420p, faststart. White fit background, hard cuts, 1–10 images, 1–6 seconds each, 180-second encoding timeout, two encoder threads. Output is published without overwriting via a same-filesystem hard link. No browser video UI, music, transitions, or platform acceptance verification yet. Tests require FFmpeg and ffprobe.
