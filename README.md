@@ -120,3 +120,7 @@ python -m renderer.overlay pin.png branded.png --brand brand.json --title 'Produ
 ```
 
 Adds optional campaign and product text at the top, a domain footer and optional logo. Uses brand colors named text and overlay, optional local font, configurable horizontal margin and top/bottom reserved areas. Default reserved areas are generic, not verified platform safe zones. Use an individual brand profile JSON object. PNG/JPEG output is exclusive; originals remain unchanged. Browser integration, arbitrary positioning, batch integration and font/logo asset management remain pending.
+
+## Brand Studio (initial browser manager)
+
+Create and load brand profiles, set text/overlay colors and hashtags, and save currently selected social presets and batch templates as preferences. Apply a saved brand's social presets using the dedicated button. Existing IDs are not overwritten; use a new ID to save a copy. Logo/font libraries, overlay previews, updates/deletion and automatic branded batch export remain pending.
