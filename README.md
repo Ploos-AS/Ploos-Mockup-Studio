@@ -57,3 +57,9 @@ python -m unittest discover -s tests
 ```
 
 See [template example](examples/template.json). Supply your own licensed base image and adjust canvas and print coordinates. Optional mask and shading maps must match the canvas. Optional displacement maps use red/green inverse X/Y offsets (128 neutral), with displacement_strength in pixels (0–64, default 8). Template images are limited to 12 megapixels. Output must be a new PNG file.
+
+## Experimental browser template editor
+
+Run `docker compose up --build` and open http://127.0.0.1:8080 on the host. For remote Chromebook access use an SSH tunnel, not a public unauthenticated port. Alternatively run `go run ./cmd/studio` locally.
+
+Select a base photo, mark four corners clockwise from top-left, drag to adjust and export template.json beside the original photo. Render with the CLI described above. The editor does not upload files to the server or render previews yet. Use orientation-normalized photos and keep original filenames. Browser interaction and remote deployment remain unverified.
