@@ -202,3 +202,7 @@ python -m renderer.video campaign.mp4 mockup1.png mockup2.png --seconds 3
 ```
 
 Produces silent 1080x1920 H.264 MP4 at 30 fps, yuv420p, faststart. White fit background, hard cuts, 1–10 images, 1–6 seconds each, 180-second encoding timeout, two encoder threads. Output is published without overwriting via a same-filesystem hard link. No browser video UI, music, transitions, or platform acceptance verification yet. Tests require FFmpeg and ffprobe.
+
+### Video profiles
+
+Use `--profile tiktok|youtube-shorts|instagram-reels|facebook-reels|pinterest-video|instagram-feed|square|youtube-landscape`, `--mode fit|crop` and `--background '#ffffff'`. Default remains vertical 1080x1920. These are composition presets, not verified platform upload requirements. Crop may remove artwork; review before publishing.
