@@ -1,0 +1,12 @@
+FROM golang:1.23-alpine AS build
+WORKDIR /src
+COPY go.mod .
+COPY cmd ./cmd
+RUN CGO_ENABLED=0 go build -trimpath -o /studio ./cmd/studio
+FROM alpine:3.22
+RUN adduser -D studio
+COPY --from=build /studio /usr/local/bin/studio
+USER studio
+ENV STUDIO_ADDR=0.0.0.0:8080
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/studio"]
