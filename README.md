@@ -41,3 +41,7 @@ See [technical specification](docs/SPECIFICATION.md) and [agent instructions](AG
 Planned license: MIT. Template and artwork rights remain separate from software licensing.
 
 Developed by Ploos AS.
+
+## Social media exports
+
+First priority: Pinterest, Facebook and Instagram static image presets. Later: TikTok, YouTube Shorts, Instagram/Facebook Reels and Pinterest video using local FFmpeg rendering. Direct publishing is a separate optional integration. See [export specification](docs/SOCIAL-EXPORT.md).
