@@ -13,7 +13,7 @@ body{font:16px system-ui;background:#17191d;color:#eee;margin:24px}main{max-widt
 <canvas id="canvas" width="800" height="500"></canvas>
 <p id="status" role="status">Choose an image.</p>
 <button id="reset">Reset corners</button> <button id="save" disabled>Export template JSON</button>
-</main>
+<h2>Render preview</h2><label>Transparent artwork <input id="artwork" type="file" accept="image/png"></label><button id="render">Render mockup</button><p id="renderstatus" role="status"></p><img id="preview" style="max-width:100%" alt="Rendered mockup" hidden><p><a id="download" style="color:#00e5ff" download="mockup.png" hidden>Download PNG</a></p></main>
 <script>
 const $=id=>document.getElementById(id), c=$('canvas'), ctx=c.getContext('2d');
 let img=null, points=[], drag=-1, filename='', scale=1, url=null;
@@ -25,4 +25,8 @@ c.onpointerdown=e=>{if(!img)return;const p=pos(e);drag=points.findIndex(q=>Math.
 c.onpointermove=e=>{if(drag>=0){points[drag]=pos(e);draw()}};c.onpointerup=c.onpointercancel=()=>drag=-1;
 $('reset').onclick=()=>{points=[];drag=-1;draw()};
 $('save').onclick=()=>{if(!valid())return;const id=$('name').value.trim();if(!/^[a-zA-Z0-9_-]{1,80}$/.test(id)){$('status').textContent='Use a valid template ID';return}const data={schema_version:1,id,product_type:$('type').value,canvas_width:img.width,canvas_height:img.height,print_quad:points.map(p=>[Math.round(p[0]*img.width/c.width),Math.round(p[1]*img.height/c.height)]),assets:{base:filename},attribution:$('credit').value,license:$('license').value};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='template.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+let previewURL=null;
+$('render').onclick=async()=>{if(!valid()||!$('file').files[0]||!$('artwork').files[0]){$('renderstatus').textContent='Choose both images and four valid corners.';return}
+const form=new FormData();form.append('base',$('file').files[0]);form.append('artwork',$('artwork').files[0]);form.append('template',JSON.stringify({canvas_width:img.width,canvas_height:img.height,print_quad:points.map(p=>[Math.round(p[0]*img.width/c.width),Math.round(p[1]*img.height/c.height)])}));
+$('render').disabled=true;$('renderstatus').textContent='Rendering…';try{const res=await fetch('/api/render',{method:'POST',headers:{'X-Studio-Render':'1'},body:form});if(!res.ok)throw Error(await res.text());if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(await res.blob());$('preview').src=previewURL;$('preview').hidden=false;$('download').href=previewURL;$('download').hidden=false;$('renderstatus').textContent='Ready'}catch(e){$('renderstatus').textContent=e.message}finally{$('render').disabled=false}};
 </script></html>
