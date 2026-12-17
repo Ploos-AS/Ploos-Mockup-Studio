@@ -25,6 +25,7 @@ func main() {
  })
  mux.HandleFunc("POST /api/render",renderHandler)
  mux.HandleFunc("POST /api/batch",batchHandler)
+ mux.HandleFunc("POST /api/social",socialHandler)
  mux.HandleFunc("GET /api/templates",libraryHandler)
  mux.HandleFunc("POST /api/templates",libraryHandler)
  mux.HandleFunc("GET /healthz",func(w http.ResponseWriter,r *http.Request){w.Write([]byte("ok\n"))})
