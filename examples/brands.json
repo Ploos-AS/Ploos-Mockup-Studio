@@ -1,0 +1,119 @@
+[
+  {
+    "id": "freshteez",
+    "name": "FreshTeez",
+    "url": "https://freshteez.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "hackshop",
+    "name": "HackShop",
+    "url": "https://hackshop.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "cacotopia",
+    "name": "Cacotopia",
+    "url": "https://cacotopia.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "divesite",
+    "name": "DiveSite",
+    "url": "https://divesite.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "backswing",
+    "name": "BackSwing",
+    "url": "https://backswing.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "cattees",
+    "name": "CatTees",
+    "url": "https://cattees.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "dogtees",
+    "name": "DogTees",
+    "url": "https://dogtees.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "dinotees",
+    "name": "DinoTees",
+    "url": "https://dinotees.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  },
+  {
+    "id": "funshirt",
+    "name": "FunShirt",
+    "url": "https://funshirt.no",
+    "presets": [
+      "pinterest-pin",
+      "facebook-portrait",
+      "instagram-portrait"
+    ],
+    "colors": {},
+    "templates": [],
+    "hashtags": []
+  }
+]
