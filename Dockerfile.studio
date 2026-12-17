@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home studio
 COPY renderer ./renderer
 COPY --from=build /studio /usr/local/bin/studio
+RUN mkdir -p /data && chown studio:studio /data
 USER studio
 ENV STUDIO_ADDR=0.0.0.0:8080
 EXPOSE 8080
