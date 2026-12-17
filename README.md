@@ -154,3 +154,7 @@ python -m renderer.psd_import mockup.psd ./imported-mockup
 ```
 
 Extracts a composite base PNG, compositable individual layers and inspection.json with layer bounds, visibility, kind, mask presence and Smart Object identification. Limits: 100 MiB, 12 MP canvas, 100 layers. Does not extract linked Smart Object contents, replace Smart Objects, export standalone masks, reproduce all Photoshop effects or automatically create print geometry. Use the template editor to define the print quadrilateral manually. Only import trusted, licensed PSD files; parsing is not sandboxed beyond existing container restrictions. Real-world PSD compatibility and browser import remain pending.
+
+## PSD Import Studio
+
+Browser inspection accepts trusted PSD files up to 32 MiB. It returns a composite and layer metadata only (no individual layer PNGs), with a 45-second timeout. Select a layer to suggest rectangular print bounds or use manual corners. Verify the composite is free of placeholder artwork before saving a template. Smart Object replacement and perspective recovery are not implemented. Browser end-to-end tests remain pending.
