@@ -236,3 +236,9 @@ Reads successful mockup manifest rows, groups by exact artwork identity, and ren
 ### Visual Video Studio (experimental)
 
 Open `/video` in Studio. Upload 1–5 PNG/JPEG images (10 MiB each, 32 MiB request limit), select profile, motion, transition, text, brand URL/color and optional QR end card. Render synchronously, preview MP4 and download. Shared render slot, 100-second deadline, temporary files cleaned up. Browser audio/logo uploads, editable timeline, persistent jobs and batch UI remain future work; CLI supports additional options. Protect all routes behind authentication when exposing remotely. Browser integration and CI are not yet verified.
+
+### Video marketing packages
+
+`python -m renderer.video_package catalog.json PRODUCT_ID ./videos-001 product.zip --artwork design.png --caption 'New collection' --hashtags '#streetwear' --alt 'Product video description'`
+
+Packages successful video batch rows matching the selected artwork and Commerce store. Verifies SHA256, MP4/H.264, profile dimensions, duration and AAC/license metadata when audio is present. Includes JPEG thumbnails, captions, hashtags, reviewed alternative text, product JSON, audio license notes and manifest. ZIP is published atomically without overwrite. Limits: one video per profile, 100 MiB per video and 512 MiB total video data. Operator must verify product mapping, rights, accessibility and platform requirements; no publishing occurs. CI and real campaign compatibility remain unverified.
