@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "shirt-example",
+  "product_type": "t-shirt",
+  "canvas_width": 1000,
+  "canvas_height": 1500,
+  "print_quad": [
+    [
+      300,
+      400
+    ],
+    [
+      700,
+      420
+    ],
+    [
+      680,
+      900
+    ],
+    [
+      320,
+      880
+    ]
+  ],
+  "assets": {
+    "base": "shirt.png"
+  },
+  "attribution": "Supply your own licensed image",
+  "license": "Not supplied"
+}
