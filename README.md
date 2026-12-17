@@ -162,3 +162,11 @@ Browser inspection accepts trusted PSD files up to 32 MiB. It returns a composit
 ## Integration API v1
 
 Set STUDIO_API_TOKEN to a randomly generated secret of at least 32 characters before starting Compose. The versioned API is disabled otherwise. See docs/API.md. The existing browser endpoints remain local-only and are not protected by this token; do not expose the Studio port directly to untrusted networks.
+
+## Asset Studio connector (offline pilot)
+
+```sh
+python -m renderer.asset_connector ./asset-collection ./designs-001
+```
+
+Reads the documented Asset Studio collection manifest assets array and imports produced PNG/JPEG masters with pinned SHA-256 into a new directory of PNGs for batch rendering. Originals are untouched; handoff.json records source and output hashes. Maximum 100 entries, 32 MiB and 12 MP per source. Larger wallpaper masters require a separately approved derivative. A failed import can leave partial files; do not use a directory without a completed handoff.json. Only use trusted local collections and verify rights before rendering. This is an offline adapter, not a live Asset Studio API client; logo/font import, remote search, deduplication across collections, license metadata transfer and write-back are pending.
