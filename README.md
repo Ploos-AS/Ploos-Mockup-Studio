@@ -90,3 +90,7 @@ python -m renderer.social mockup.png instagram.png --preset instagram-portrait -
 ```
 
 Nine presets cover Pinterest, Facebook and Instagram. Fit preserves the full image with padding; crop fills the canvas and may cut off content. PNG and JPEG export use sRGB and never overwrite existing files. Preset sizes are project defaults, not verified current platform requirements. Browser integration, batch social export, brand overlays and publishing remain pending.
+
+## Social Export Studio
+
+Use the latest rendered mockup or upload an existing image. Select one or more of nine presets, fit/crop, background and PNG/JPEG. Preview the first selected preset or export all selected presets (ZIP for multiple). The endpoint shares the single render slot and has a 90-second processing timeout. No publishing, persistent jobs or brand overlays yet.
