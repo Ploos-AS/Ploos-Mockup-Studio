@@ -3,8 +3,11 @@ WORKDIR /src
 COPY go.mod .
 COPY cmd ./cmd
 RUN CGO_ENABLED=0 go build -trimpath -o /studio ./cmd/studio
-FROM alpine:3.22
-RUN adduser -D studio
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home studio
+COPY renderer ./renderer
 COPY --from=build /studio /usr/local/bin/studio
 USER studio
 ENV STUDIO_ADDR=0.0.0.0:8080
