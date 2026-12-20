@@ -5,6 +5,7 @@ import io
 import json
 import re
 import sqlite3
+import zipfile
 from pathlib import Path
 
 from PIL import Image
@@ -79,6 +80,39 @@ def operate(database, action, identity=None, name=None, source=None,
             meta.update(digest=digest, identity=identity, review_status="pending", size=len(data))
             db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (digest, identity, json.dumps(meta), data))
             return meta
+        if action == "export-package":
+            identity = identifier(identity)
+            person = db.execute("SELECT name FROM virtual_identities WHERE id=?", (identity,)).fetchone()
+            profile = db.execute("SELECT description,prompt FROM virtual_profiles WHERE identity=?", (identity,)).fetchone()
+            if person is None or profile is None:
+                raise ValueError("Identity and profile required")
+            manifest = dict(schema_version=1, identity=identity, name=person[0], photos=[])
+            # Spool to disk to avoid holding the entire package in memory.
+            import tempfile
+            import shutil
+            with tempfile.TemporaryFile() as spool:
+                with zipfile.ZipFile(spool, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr("description.txt", profile[0])
+                    archive.writestr("prompt.txt", profile[1])
+                    for key, raw, data in db.execute("SELECT digest,metadata,data FROM virtual_photos WHERE identity=? ORDER BY digest", (identity,)):
+                        meta = json.loads(raw)
+                        if hashlib.sha256(data).hexdigest() != key or meta.get("digest") != key:
+                            raise ValueError("Photo integrity failure")
+                        if meta.get("review_status") != "approved":
+                            continue
+                        ext = {"PNG":"png", "JPEG":"jpg", "WEBP":"webp"}.get(meta.get("format"))
+                        if ext is None:
+                            raise ValueError("Unknown photo format")
+                        path = "references/" + key + "." + ext
+                        archive.writestr(path, data)
+                        manifest["photos"].append(dict(meta, path=path))
+                    if not manifest["photos"]:
+                        raise ValueError("No approved references")
+                    archive.writestr("character.json", json.dumps(manifest, indent=2))
+                spool.seek(0)
+                with Path(output).open("xb") as target:
+                    shutil.copyfileobj(spool, target)
+            return manifest
         if action in ("extract-photo", "review-photo"):
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise ValueError("Invalid photo digest")
@@ -132,6 +166,9 @@ def main():
     profile.add_argument("--description", required=True)
     profile.add_argument("--prompt", required=True)
     sub.add_parser("get-profile").add_argument("identity")
+    package = sub.add_parser("export-package")
+    package.add_argument("identity")
+    package.add_argument("output")
     print(json.dumps(operate(**vars(p.parse_args())), indent=2))
 
 
