@@ -36,3 +36,35 @@ class ModelTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 operate(db, "import-photo", **dict(kwargs, source=gif))
             self.assertEqual(operate(db, "list-photos"), [meta])
+
+    def test_review_and_extract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "studio.sqlite3"
+            src = root / "reference.webp"
+            Image.new("RGB", (32, 48), "white").save(src)
+            operate(db, "add-identity", identity="pvm-001", name="Alex")
+            meta = operate(db, "import-photo", identity="pvm-001", source=src,
+                           provider="Gemini", license="Test fixture only",
+                           garment="shirt", color="white", pose="front", scene="studio")
+            digest = meta["digest"]
+            self.assertEqual(meta["format"], "WEBP")
+            out = root / "copy.webp"
+            operate(db, "extract-photo", digest=digest, output=out)
+            self.assertEqual(out.read_bytes(), src.read_bytes())
+            with self.assertRaises(FileExistsError):
+                operate(db, "extract-photo", digest=digest, output=out)
+            with self.assertRaises(ValueError):
+                operate(db, "review-photo", digest=digest, status="approved", note="")
+            for status in ("approved", "rejected", "pending"):
+                result = operate(db, "review-photo", digest=digest, status=status, note="Fixture review")
+                self.assertEqual(result["review_status"], status)
+                self.assertEqual(operate(db, "list-photos")[0], result)
+            with self.assertRaises(ValueError):
+                operate(db, "review-photo", digest=digest, status="invalid", note="Test")
+            with sqlite3.connect(db) as conn:
+                conn.execute("UPDATE virtual_photos SET data=? WHERE digest=?", (b"corrupt", digest))
+            with self.assertRaises(ValueError):
+                operate(db, "extract-photo", digest=digest, output=root / "bad.webp")
+            with self.assertRaises(ValueError):
+                operate(db, "review-photo", digest=digest, status="approved", note="Test")
