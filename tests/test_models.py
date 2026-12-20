@@ -86,3 +86,35 @@ class ModelTests(unittest.TestCase):
             updated = operate(db, "set-profile", identity="pvm-001",
                               description="Fictional adult fashion model", prompt="Updated portrait")
             self.assertEqual(operate(db, "get-profile", identity="pvm-001"), updated)
+
+    def test_reference_package(self):
+        import json
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "studio.sqlite3"
+            operate(db, "add-identity", identity="pvm-001", name="Alex")
+            operate(db, "set-profile", identity="pvm-001", description="Fictional model", prompt="Portrait")
+            photos = []
+            for color in ("white", "black", "red"):
+                src = root / (color + ".png")
+                Image.new("RGB", (32, 48), color).save(src)
+                photos.append(operate(db, "import-photo", identity="pvm-001", source=src,
+                                      provider="Fixture", license="Test only", garment="shirt",
+                                      color=color, pose="front", scene="studio"))
+            out = root / "alex.zip"
+            with self.assertRaises(ValueError):
+                operate(db, "export-package", identity="pvm-001", output=out)
+            self.assertFalse(out.exists())
+            operate(db, "review-photo", digest=photos[0]["digest"], status="approved", note="Fixture")
+            operate(db, "review-photo", digest=photos[1]["digest"], status="rejected", note="Fixture")
+            manifest = operate(db, "export-package", identity="pvm-001", output=out)
+            self.assertEqual(len(manifest["photos"]), 1)
+            with zipfile.ZipFile(out) as archive:
+                self.assertEqual(json.loads(archive.read("character.json")), manifest)
+                self.assertEqual(archive.read("description.txt"), b"Fictional model")
+                self.assertEqual(archive.read("prompt.txt"), b"Portrait")
+                self.assertEqual(archive.read(manifest["photos"][0]["path"]), (root / "white.png").read_bytes())
+                self.assertEqual(len(archive.namelist()), 4)
+            with self.assertRaises(FileExistsError):
+                operate(db, "export-package", identity="pvm-001", output=out)
