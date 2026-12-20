@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 from pathlib import Path
 from renderer.templates import render_template
+from renderer.library import require_active_reference
 
 def batch(database, artwork_dir, output, ids):
     artwork_dir, output = Path(artwork_dir), Path(output)
@@ -34,6 +35,7 @@ def batch(database, artwork_dir, output, ids):
                     dest=folder/f"{index:04d}.png"
                     item={"template":ident,"artwork":art.name,"output":str(dest.relative_to(output))}
                     try:
+                        require_active_reference(db, cfg)
                         render_template(root/"template.json",art,dest)
                         item["status"]="success"
                     except Exception as exc:
