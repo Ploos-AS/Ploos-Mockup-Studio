@@ -23,6 +23,9 @@ type modelIdentity struct {
 
 type modelPhoto struct {
  Digest string `json:"digest"`
+ Provider string `json:"provider"`
+ License string `json:"license"`
+ ReviewNote string `json:"review_note"`
  Pose string `json:"pose"`
  Garment string `json:"garment"`
  Color string `json:"color"`
@@ -75,6 +78,15 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
   action:=r.PostForm.Get("action")
   switch action {
   case "add-identity":args=[]string{id,"--name="+r.PostForm.Get("name")}
+  case "review-photo":
+   digest:=r.PostForm.Get("digest")
+   if !regexp.MustCompile("^[0-9a-f]{64}$").MatchString(digest){http.Error(w,"Invalid digest",400);return}
+   var photos []modelPhoto
+   if run("list-photos",&photos,"--identity="+id)!=nil{http.Error(w,"Model library unavailable",500);return}
+   found:=false
+   for _,p:=range photos{if p.Digest==digest{found=true;break}}
+   if !found{http.NotFound(w,r);return}
+   args=[]string{digest,"--status="+r.PostForm.Get("status"),"--note="+r.PostForm.Get("note")}
   case "import-photo":
    file,_,err:=r.FormFile("photo");if err!=nil{http.Error(w,"Reference image required",400);return};defer file.Close()
    temp,err:=os.CreateTemp("","model-reference-*");if err!=nil{http.Error(w,"Storage unavailable",500);return};defer os.Remove(temp.Name())
@@ -92,6 +104,18 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
  }
  if digest:=r.URL.Query().Get("photo");digest!="" {
   if !regexp.MustCompile("^[0-9a-f]{64}$").MatchString(digest){http.Error(w,"Invalid photo",400);return}
+  if r.URL.Query().Get("original")=="1" {
+   dir,err:=os.MkdirTemp("","model-original-*");if err!=nil{http.Error(w,"Storage unavailable",500);return};defer os.RemoveAll(dir)
+   path:=filepath.Join(dir,"original")
+   var meta struct {Format string `json:"format"`}
+   if run("extract-photo",&meta,digest,path)!=nil{http.NotFound(w,r);return}
+   mime:=map[string]string{"PNG":"image/png","JPEG":"image/jpeg","WEBP":"image/webp"}[meta.Format]
+   if mime==""{http.Error(w,"Invalid image format",500);return}
+   file,err:=os.Open(path);if err!=nil{http.Error(w,"Image unavailable",500);return};defer file.Close()
+   w.Header().Set("Content-Type",mime);w.Header().Set("X-Content-Type-Options","nosniff");w.Header().Set("Cache-Control","no-store")
+   w.Header().Set("Content-Security-Policy","default-src 'none'; sandbox")
+   io.Copy(w,file);return
+  }
   var result struct {Image string `json:"image"`}
   if run("thumbnail-photo",&result,digest)!=nil{http.NotFound(w,r);return}
   b,err:=base64.StdEncoding.DecodeString(result.Image);if err!=nil{http.Error(w,"Invalid thumbnail",500);return}
@@ -126,4 +150,4 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
 var modelDetail = template.Must(template.New("detail").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Identity.Name}} · Virtual Fashion Studio</title>
 <style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}article{border:1px solid #ccc;padding:1rem;border-radius:10px}img{width:100%;height:260px;object-fit:contain;background:#eee}pre{white-space:pre-wrap;overflow-wrap:anywhere}.approved{color:#176b32}.rejected{color:#a32020}.pending{color:#805400}</style>
 <a href="/models">All models</a><h1>{{.Identity.Name}}</h1><p>{{.Identity.ID}}</p><form method="post" action="/models"><input type="hidden" name="action" value="set-profile"><input type="hidden" name="identity" value="{{.Identity.ID}}"><h2>Description</h2><textarea name="description" rows="5" style="width:100%" required maxlength="12000">{{.Description}}</textarea><h2>Canonical prompt</h2><textarea name="prompt" rows="8" style="width:100%" required maxlength="12000">{{.Prompt}}</textarea><p><button>Save profile</button></p></form><h2>References</h2><form method="post" action="/models" enctype="multipart/form-data"><input type="hidden" name="action" value="import-photo"><input type="hidden" name="identity" value="{{.Identity.ID}}"><fieldset><legend>Upload reference</legend><p><label>Image <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label></p><p><label>Provider <input name="provider" required maxlength="500" placeholder="Gemini"></label></p><p><label>License / rights <input name="license" required maxlength="500"></label></p><p><label>Garment <input name="garment" required maxlength="500"></label> <label>Color <input name="color" required maxlength="500"></label></p><p><label>Pose <input name="pose" required maxlength="500"></label> <label>Scene <input name="scene" required maxlength="500"></label></p><button>Upload for review</button></fieldset></form>
-<section>{{range .Photos}}<article><img loading="lazy" src="/models?photo={{.Digest}}" alt="{{.Pose}} reference"><h3>{{.Pose}}</h3><p>{{.Garment}} · {{.Color}} · {{.Scene}}</p><strong class="{{.ReviewStatus}}">{{.ReviewStatus}}</strong></article>{{else}}<p>No reference images.</p>{{end}}</section></html>`))
+<section>{{range .Photos}}<article><img loading="lazy" src="/models?photo={{.Digest}}" alt="{{.Pose}} reference"><h3>{{.Pose}}</h3><p>{{.Garment}} · {{.Color}} · {{.Scene}}</p><strong class="{{.ReviewStatus}}">{{.ReviewStatus}}</strong><p>Provider: {{.Provider}}<br>Rights: {{.License}}</p><p>Review note: {{.ReviewNote}}</p><p><a href="/models?photo={{.Digest}}&amp;original=1" target="_blank" rel="noopener noreferrer">View original</a></p><form method="post" action="/models"><input type="hidden" name="action" value="review-photo"><input type="hidden" name="identity" value="{{.Identity}}"><input type="hidden" name="digest" value="{{.Digest}}"><label>Status <select name="status"><option value="pending" {{if eq .ReviewStatus "pending"}}selected{{end}}>Pending</option><option value="approved" {{if eq .ReviewStatus "approved"}}selected{{end}}>Approved</option><option value="rejected" {{if eq .ReviewStatus "rejected"}}selected{{end}}>Rejected</option></select></label><p><label>Review note <textarea name="note" required maxlength="500">{{.ReviewNote}}</textarea></label></p><button>Save review</button></form></article>{{else}}<p>No reference images.</p>{{end}}</section></html>`))
