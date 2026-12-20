@@ -9,6 +9,20 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageOps
 
+def require_active_reference(db, cfg):
+    reference = cfg.get("model_reference")
+    if reference is None:
+        return
+    row = db.execute("SELECT identity,metadata,data FROM virtual_photos WHERE digest=?", (reference,)).fetchone()
+    if row is None or hashlib.sha256(row[2]).hexdigest() != reference:
+        raise ValueError("Missing or corrupt model reference")
+    meta = json.loads(row[1])
+    if meta.get("review_status") != "approved":
+        raise ValueError("Model reference is not approved")
+    provenance = cfg.get("model_provenance", {})
+    if provenance.get("identity") != row[0] or any(provenance.get(k) != meta.get(k) for k in ("provider","license","garment","color","pose","scene")) or not meta.get("license"):
+        raise ValueError("Model provenance changed")
+
 def run(method, ident):
     root = Path(os.environ.get("STUDIO_DATA", "/data"))
     root.mkdir(parents=True, exist_ok=True)
@@ -63,9 +77,10 @@ def run(method, ident):
             db.execute("INSERT INTO templates VALUES (?,?,?)",(ident,json.dumps(cfg),buf.getvalue()))
             print(json.dumps({"id":ident}))
         elif ident:
-            row=db.execute("SELECT image FROM templates WHERE id=?",(ident,)).fetchone()
+            row=db.execute("SELECT image,manifest FROM templates WHERE id=?",(ident,)).fetchone()
             if row is None:
                 raise ValueError("Unknown template")
+            require_active_reference(db, json.loads(row[1]))
             print(json.dumps({"image":base64.b64encode(row[0]).decode()}))
         else:
             print(json.dumps([json.loads(row[0]) for row in db.execute("SELECT manifest FROM templates ORDER BY id")]))
