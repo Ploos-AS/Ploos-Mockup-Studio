@@ -164,7 +164,7 @@ def operate(database, action, identity=None, name=None, source=None,
                 with Path(output).open("xb") as target:
                     shutil.copyfileobj(spool, target)
             return manifest
-        if action in ("extract-photo", "review-photo"):
+        if action in ("extract-photo", "review-photo", "thumbnail-photo"):
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise ValueError("Invalid photo digest")
             row = db.execute("SELECT metadata,data FROM virtual_photos WHERE digest=?", (digest,)).fetchone()
@@ -173,6 +173,15 @@ def operate(database, action, identity=None, name=None, source=None,
             meta, data = json.loads(row[0]), row[1]
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("Photo integrity failure")
+            if action == "thumbnail-photo":
+                from PIL import ImageOps
+                import base64
+                with Image.open(io.BytesIO(data)) as im:
+                    im = ImageOps.exif_transpose(im)
+                    im.thumbnail((480, 480))
+                    buffer = io.BytesIO()
+                    im.convert("RGB").save(buffer, format="JPEG", quality=85)
+                return dict(image=base64.b64encode(buffer.getvalue()).decode("ascii"))
             if action == "extract-photo":
                 with Path(output).open("xb") as target:
                     target.write(data)
@@ -222,6 +231,7 @@ def main():
     package.add_argument("output")
     package_import = sub.add_parser("import-package")
     package_import.add_argument("source")
+    sub.add_parser("thumbnail-photo").add_argument("digest")
     print(json.dumps(operate(**vars(p.parse_args())), indent=2))
 
 
