@@ -6,7 +6,7 @@ A planned self-hosted mockup generation studio for print-on-demand, e-commerce a
 
 ## Status
 
-Pre-alpha: CLI renderer and experimental perspective templates implemented; initial CLI/template CI passed; displacement verification pending. No web UI yet.
+Pre-release: browser editor, model registry, template library, rendering and social export implemented. Virtual Fashion Studio V1 qualification is ongoing; not yet a validated production release.
 
 ## Goals
 
@@ -242,3 +242,7 @@ Open `/video` in Studio. Upload 1–5 PNG/JPEG images (10 MiB each, 32 MiB reque
 `python -m renderer.video_package catalog.json PRODUCT_ID ./videos-001 product.zip --artwork design.png --caption 'New collection' --hashtags '#streetwear' --alt 'Product video description'`
 
 Packages successful video batch rows matching the selected artwork and Commerce store. Verifies SHA256, MP4/H.264, profile dimensions, duration and AAC/license metadata when audio is present. Includes JPEG thumbnails, captions, hashtags, reviewed alternative text, product JSON, audio license notes and manifest. ZIP is published atomically without overwrite. Limits: one video per profile, 100 MiB per video and 512 MiB total video data. Operator must verify product mapping, rights, accessibility and platform requirements; no publishing occurs. CI and real campaign compatibility remain unverified.
+
+## Virtual Fashion Studio (V1 candidate)
+
+Open `/models` to register fictional adult models, record generation prompts and rights, import PNG/JPEG/WebP references and review them. Approved references can be used in the template editor. Saved model-backed templates validate source pixels and record registry provenance. Character ZIP packages are for interchange, not disaster recovery. See [backup and recovery](docs/BACKUP-RECOVERY.md) and [V1 release checklist](docs/VIRTUAL-FASHION-V1.md).
