@@ -68,3 +68,21 @@ class ModelTests(unittest.TestCase):
                 operate(db, "extract-photo", digest=digest, output=root / "bad.webp")
             with self.assertRaises(ValueError):
                 operate(db, "review-photo", digest=digest, status="approved", note="Test")
+
+    def test_character_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "studio.sqlite3"
+            with self.assertRaises(ValueError):
+                operate(db, "set-profile", identity="pvm-001", description="Alex", prompt="Portrait")
+            operate(db, "add-identity", identity="pvm-001", name="Alex")
+            with self.assertRaises(ValueError):
+                operate(db, "get-profile", identity="pvm-001")
+            profile = operate(db, "set-profile", identity="pvm-001",
+                              description="Fictional adult fashion model", prompt="Studio portrait")
+            self.assertEqual(operate(db, "get-profile", identity="pvm-001"), profile)
+            with self.assertRaises(ValueError):
+                operate(db, "set-profile", identity="pvm-001", description="", prompt="Portrait")
+            self.assertEqual(operate(db, "get-profile", identity="pvm-001"), profile)
+            updated = operate(db, "set-profile", identity="pvm-001",
+                              description="Fictional adult fashion model", prompt="Updated portrait")
+            self.assertEqual(operate(db, "get-profile", identity="pvm-001"), updated)
