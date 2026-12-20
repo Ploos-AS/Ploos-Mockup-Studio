@@ -27,13 +27,33 @@ def required(value):
 
 def operate(database, action, identity=None, name=None, source=None,
             provider=None, license=None, garment=None, color=None,
-            pose=None, scene=None, digest=None, output=None, status=None, note=None):
+            pose=None, scene=None, digest=None, output=None, status=None, note=None, description=None, prompt=None):
     with sqlite3.connect(database) as db:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("CREATE TABLE IF NOT EXISTS virtual_identities (id TEXT PRIMARY KEY, name TEXT NOT NULL)")
         db.execute("""CREATE TABLE IF NOT EXISTS virtual_photos (
             digest TEXT PRIMARY KEY, identity TEXT NOT NULL REFERENCES virtual_identities(id),
             metadata TEXT NOT NULL, data BLOB NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS virtual_profiles (
+            identity TEXT PRIMARY KEY REFERENCES virtual_identities(id),
+            description TEXT NOT NULL, prompt TEXT NOT NULL)""")
+        if action in ("set-profile", "get-profile"):
+            identity = identifier(identity)
+            if not db.execute("SELECT 1 FROM virtual_identities WHERE id=?", (identity,)).fetchone():
+                raise ValueError("Unknown identity")
+            if action == "set-profile":
+                values = []
+                for value in (description, prompt):
+                    if not isinstance(value, str) or not value.strip() or len(value) > 12000:
+                        raise ValueError("Profile fields must contain 1–12000 characters")
+                    values.append(value.strip())
+                db.execute("""INSERT INTO virtual_profiles VALUES (?,?,?)
+                    ON CONFLICT(identity) DO UPDATE SET description=excluded.description,
+                    prompt=excluded.prompt""", (identity, *values))
+            row = db.execute("SELECT description,prompt FROM virtual_profiles WHERE identity=?", (identity,)).fetchone()
+            if row is None:
+                raise ValueError("Profile not configured")
+            return dict(identity=identity, description=row[0], prompt=row[1])
         if action == "add-identity":
             meta = dict(id=identifier(identity), name=required(name))
             db.execute("INSERT INTO virtual_identities VALUES (?,?)", (meta["id"], meta["name"]))
@@ -107,6 +127,11 @@ def main():
     review.add_argument("digest")
     review.add_argument("--status", choices=["approved", "rejected", "pending"], required=True)
     review.add_argument("--note", required=True)
+    profile = sub.add_parser("set-profile")
+    profile.add_argument("identity")
+    profile.add_argument("--description", required=True)
+    profile.add_argument("--prompt", required=True)
+    sub.add_parser("get-profile").add_argument("identity")
     print(json.dumps(operate(**vars(p.parse_args())), indent=2))
 
 
