@@ -86,7 +86,7 @@ assert rendered.startswith(b"\x89PNG")
 assert struct.unpack(">II",rendered[16:24])==(32,48)
 presets=[("pinterest-pin",(1000,1500)),("facebook-portrait",(1080,1350)),("instagram-portrait",(1080,1350))]
 for preset, dimensions in presets:
-    result=upload("/api/social",dict(presets=preset,mode="contain",format="png",background="#ffffff"),"image","mockup.png",rendered)
+    result=upload("/api/social",dict(presets=preset,mode="fit",format="png",background="#ffffff"),"image","mockup.png",rendered)
     assert result.startswith(b"\x89PNG"), preset
     assert struct.unpack(">II",result[16:24])==dimensions, preset
 print("Model to template to render to social export passed")
