@@ -99,3 +99,10 @@ assert any(t["id"]==ID for t in json.loads(request("/api/templates")))
 post(action="review-photo",digest=digest,status="approved",note="Fixture reinstated")
 assert request("/api/templates?id="+ID).startswith(b"\x89PNG")
 print("Model revocation and reinstatement passed")
+
+# Browser audit history must show the model's recorded review transitions.
+history=request("/models?id="+ID)
+for marker in (b"Activity history",b"identity-created",b"profile-updated",b"photo-imported",b"photo-reviewed",b"Fixture revoked",b"Fixture reinstated"):
+    assert marker in history, marker
+assert b"Activity history unavailable" not in history
+print("Model audit history browser endpoint passed")
