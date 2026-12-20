@@ -145,6 +145,7 @@ def operate(database, action, identity=None, name=None, source=None,
                 with zipfile.ZipFile(spool, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                     archive.writestr("description.txt", profile[0])
                     archive.writestr("prompt.txt", profile[1])
+                    total = len(profile[0].encode("utf-8")) + len(profile[1].encode("utf-8"))
                     for key, raw, data in db.execute("SELECT digest,metadata,data FROM virtual_photos WHERE identity=? ORDER BY digest", (identity,)):
                         meta = json.loads(raw)
                         if hashlib.sha256(data).hexdigest() != key or meta.get("digest") != key:
@@ -155,11 +156,17 @@ def operate(database, action, identity=None, name=None, source=None,
                         if ext is None:
                             raise ValueError("Unknown photo format")
                         path = "references/" + key + "." + ext
+                        total += len(data)
+                        if len(manifest["photos"]) >= 100 or total > 256 * 1024 * 1024:
+                            raise ValueError("Package exceeds import limits")
                         archive.writestr(path, data)
                         manifest["photos"].append(dict(meta, path=path))
                     if not manifest["photos"]:
                         raise ValueError("No approved references")
-                    archive.writestr("character.json", json.dumps(manifest, indent=2))
+                    manifest_bytes = json.dumps(manifest, indent=2).encode("utf-8")
+                    if len(manifest_bytes) > 1024 * 1024 or total + len(manifest_bytes) > 256 * 1024 * 1024:
+                        raise ValueError("Package exceeds import limits")
+                    archive.writestr("character.json", manifest_bytes)
                 spool.seek(0)
                 with Path(output).open("xb") as target:
                     shutil.copyfileobj(spool, target)
