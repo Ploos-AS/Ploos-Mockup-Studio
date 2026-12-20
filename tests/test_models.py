@@ -118,3 +118,34 @@ class ModelTests(unittest.TestCase):
                 self.assertEqual(len(archive.namelist()), 4)
             with self.assertRaises(FileExistsError):
                 operate(db, "export-package", identity="pvm-001", output=out)
+
+    def test_package_import(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "source.sqlite3"
+            dest = root / "dest.sqlite3"
+            src = root / "ref.png"
+            Image.new("RGB", (32, 48), "white").save(src)
+            operate(db, "add-identity", identity="pvm-001", name="Alex")
+            operate(db, "set-profile", identity="pvm-001", description="Model", prompt="Portrait")
+            photo = operate(db, "import-photo", identity="pvm-001", source=src,
+                            provider="Fixture", license="Test only", garment="shirt",
+                            color="white", pose="front", scene="studio")
+            operate(db, "review-photo", digest=photo["digest"], status="approved", note="Fixture")
+            package = root / "model.zip"
+            operate(db, "export-package", identity="pvm-001", output=package)
+            result = operate(dest, "import-package", source=package)
+            self.assertEqual(result["imported"], 1)
+            self.assertEqual(operate(dest, "get-profile", identity="pvm-001")["prompt"], "Portrait")
+            self.assertEqual(operate(dest, "list-photos")[0]["review_status"], "pending")
+            with self.assertRaises(sqlite3.IntegrityError):
+                operate(dest, "import-package", source=package)
+            self.assertEqual(len(operate(dest, "list-photos")), 1)
+            with zipfile.ZipFile(package, "a") as archive:
+                archive.writestr("../unexpected.txt", "bad")
+            other = root / "other.sqlite3"
+            with self.assertRaises(ValueError):
+                operate(other, "import-package", source=package)
+            self.assertEqual(operate(other, "list-identities"), [])
+            self.assertEqual(operate(other, "list-photos"), [])
