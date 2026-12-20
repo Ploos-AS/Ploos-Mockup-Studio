@@ -17,6 +17,7 @@ func main() {
  mux := http.NewServeMux()
  registerIntegrationAPI(mux)
  mux.HandleFunc("GET /models",modelsHandler)
+ mux.HandleFunc("POST /models",modelsHandler)
  mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
   w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
   w.Header().Set("X-Content-Type-Options","nosniff")
