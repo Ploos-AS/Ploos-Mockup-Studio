@@ -149,3 +149,21 @@ class ModelTests(unittest.TestCase):
                 operate(other, "import-package", source=package)
             self.assertEqual(operate(other, "list-identities"), [])
             self.assertEqual(operate(other, "list-photos"), [])
+
+    def test_audit_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "studio.sqlite3"
+            src = root / "ref.png"
+            Image.new("RGB", (32,48), "white").save(src)
+            operate(db,"add-identity",identity="alex",name="Alex")
+            operate(db,"set-profile",identity="alex",description="Model",prompt="Portrait")
+            photo=operate(db,"import-photo",identity="alex",source=src,provider="Fixture",license="Test",garment="shirt",color="white",pose="front",scene="studio")
+            operate(db,"review-photo",digest=photo["digest"],status="approved",note="Approved")
+            operate(db,"review-photo",digest=photo["digest"],status="rejected",note="Rights review")
+            events=operate(db,"list-audit",identity="alex")
+            self.assertEqual([e["action"] for e in events],["photo-reviewed","photo-reviewed","photo-imported","profile-updated","identity-created"])
+            self.assertEqual(events[0]["details"],dict(previous="approved",status="rejected",note="Rights review"))
+            with self.assertRaises(ValueError):
+                operate(db,"review-photo",digest=photo["digest"],status="approved",note="")
+            self.assertEqual(operate(db,"list-audit"),events)
