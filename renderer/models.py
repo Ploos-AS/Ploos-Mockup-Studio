@@ -80,6 +80,57 @@ def operate(database, action, identity=None, name=None, source=None,
             meta.update(digest=digest, identity=identity, review_status="pending", size=len(data))
             db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (digest, identity, json.dumps(meta), data))
             return meta
+        if action == "import-package":
+            with zipfile.ZipFile(source) as archive:
+                entries = archive.infolist()
+                names = [entry.filename for entry in entries]
+                if len(entries) > 103 or len(set(names)) != len(names) or sum(e.file_size for e in entries) > 256 * 1024 * 1024:
+                    raise ValueError("Invalid package limits")
+                def read(name, limit):
+                    info = archive.getinfo(name)
+                    if info.file_size > limit:
+                        raise ValueError("Package entry too large")
+                    return archive.read(info)
+                manifest = json.loads(read("character.json", 1024 * 1024))
+                if manifest.get("schema_version") != 1:
+                    raise ValueError("Unsupported package version")
+                identity = identifier(manifest.get("identity"))
+                name = required(manifest.get("name"))
+                description = read("description.txt", 48000).decode("utf-8").strip()
+                prompt = read("prompt.txt", 48000).decode("utf-8").strip()
+                if not description or not prompt or max(len(description), len(prompt)) > 12000:
+                    raise ValueError("Invalid profile")
+                photos = manifest.get("photos")
+                if not isinstance(photos, list) or not 1 <= len(photos) <= 100:
+                    raise ValueError("Invalid reference count")
+                expected = {"character.json", "description.txt", "prompt.txt"}
+                db.execute("INSERT INTO virtual_identities VALUES (?,?)", (identity, name))
+                db.execute("INSERT INTO virtual_profiles VALUES (?,?,?)", (identity, description, prompt))
+                for photo in photos:
+                    key = photo.get("digest")
+                    fmt = photo.get("format")
+                    ext = {"PNG":"png", "JPEG":"jpg", "WEBP":"webp"}.get(fmt)
+                    if not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{64}", key) or ext is None:
+                        raise ValueError("Invalid photo identifier")
+                    path = "references/" + key + "." + ext
+                    if photo.get("path") != path or path in expected or photo.get("identity") != identity:
+                        raise ValueError("Invalid reference path or identity")
+                    expected.add(path)
+                    data = read(path, MAX_BYTES)
+                    if hashlib.sha256(data).hexdigest() != key:
+                        raise ValueError("Photo integrity failure")
+                    with Image.open(io.BytesIO(data)) as im:
+                        if im.format != fmt or im.width * im.height > MAX_PIXELS or getattr(im, "n_frames", 1) != 1:
+                            raise ValueError("Invalid reference image")
+                        im.load()
+                        meta = dict(format=fmt, width=im.width, height=im.height)
+                    for field in ("provider", "license", "garment", "color", "pose", "scene"):
+                        meta[field] = required(photo.get(field))
+                    meta.update(digest=key, identity=identity, review_status="pending", size=len(data))
+                    db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (key, identity, json.dumps(meta), data))
+                if set(names) != expected:
+                    raise ValueError("Unexpected package entries")
+                return dict(identity=identity, imported=len(photos), review_status="pending")
         if action == "export-package":
             identity = identifier(identity)
             person = db.execute("SELECT name FROM virtual_identities WHERE id=?", (identity,)).fetchone()
@@ -169,6 +220,8 @@ def main():
     package = sub.add_parser("export-package")
     package.add_argument("identity")
     package.add_argument("output")
+    package_import = sub.add_parser("import-package")
+    package_import.add_argument("source")
     print(json.dumps(operate(**vars(p.parse_args())), indent=2))
 
 
