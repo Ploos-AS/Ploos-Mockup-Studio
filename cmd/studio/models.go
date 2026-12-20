@@ -4,6 +4,8 @@ import (
  "context"
  "encoding/base64"
  "regexp"
+ "net/url"
+ "strings"
  "encoding/json"
  "html/template"
  "net/http"
@@ -40,8 +42,8 @@ body{font:16px system-ui,sans-serif;margin:2rem auto;padding:0 1rem;max-width:11
 nav{display:flex;gap:1rem}a{color:#1459a0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
 article{background:white;border:1px solid #ddd;border-radius:12px;padding:1rem}h2{margin:.3rem 0}small{color:#555}
 </style></head><body><nav><a href="/">Mockup Studio</a><a href="/video">Video Studio</a></nav>
-<h1>Virtual Fashion Studio</h1><p>Local model library · read-only preview</p>
-<section>{{range .}}<article><small>{{.ID}}</small><h2><a href="/models?id={{.ID}}">{{.Name}}</a></h2><p>{{.Photos}} reference images · {{.Approved}} approved</p></article>{{else}}<p>No models registered. Use the model registry CLI to add your first identity.</p>{{end}}</section>
+<h1>Virtual Fashion Studio</h1><p>Local model library</p>
+<form method="post" action="/models"><input type="hidden" name="action" value="add-identity"><label>Model ID <input name="identity" required pattern="[a-z0-9][a-z0-9_-]{0,63}" maxlength="64"></label> <label>Name <input name="name" required maxlength="500"></label> <button>Create model</button></form><section>{{range .}}<article><small>{{.ID}}</small><h2><a href="/models?id={{.ID}}">{{.Name}}</a></h2><p>{{.Photos}} reference images · {{.Approved}} approved</p></article>{{else}}<p>No models registered. Create your first identity above.</p>{{end}}</section>
 </body></html>`))
 
 func modelsHandler(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +54,26 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
   args:=append([]string{"-m","renderer.models","--database",filepath.Join(data,"templates.sqlite3"),action},extra...)
   out,err:=exec.CommandContext(ctx,"python",args...).Output()
   if err!=nil{return err};return json.Unmarshal(out,dest)
+ }
+ if r.Method=="POST" {
+  // Browser forms must originate from the same host; reject cross-site writes.
+  origin,err:=url.Parse(r.Header.Get("Origin"))
+  if err!=nil || origin.Host!=r.Host || (origin.Scheme!="http" && origin.Scheme!="https") || r.Header.Get("Sec-Fetch-Site")=="cross-site" {http.Error(w,"Invalid origin",403);return}
+  r.Body=http.MaxBytesReader(w,r.Body,160<<10)
+  if r.ParseForm()!=nil{http.Error(w,"Invalid form",400);return}
+  id:=r.PostForm.Get("identity")
+  if !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,63}$").MatchString(id){http.Error(w,"Invalid model ID",400);return}
+  var args []string
+  action:=r.PostForm.Get("action")
+  switch action {
+  case "add-identity":args=[]string{id,"--name="+r.PostForm.Get("name")}
+  case "set-profile":args=[]string{id,"--description="+r.PostForm.Get("description"),"--prompt="+r.PostForm.Get("prompt")}
+  default:http.Error(w,"Invalid action",400);return
+  }
+  for _,a:=range args {if strings.ContainsRune(a,0){http.Error(w,"Invalid field",400);return}}
+  var result any
+  if run(action,&result,args...)!=nil{http.Error(w,"Model operation failed (invalid or duplicate data)",400);return}
+  http.Redirect(w,r,"/models?id="+url.QueryEscape(id),http.StatusSeeOther);return
  }
  if digest:=r.URL.Query().Get("photo");digest!="" {
   if !regexp.MustCompile("^[0-9a-f]{64}$").MatchString(digest){http.Error(w,"Invalid photo",400);return}
@@ -70,7 +92,7 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
    if run("get-profile",&profile,id)==nil {view.Description=profile.Description;view.Prompt=profile.Prompt}
    for _,p:=range photos {if p.Identity==id{view.Photos=append(view.Photos,p)}}
    w.Header().Set("Content-Type","text/html; charset=utf-8");w.Header().Set("Cache-Control","no-store");w.Header().Set("X-Content-Type-Options","nosniff")
-   w.Header().Set("Content-Security-Policy","default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+   w.Header().Set("Content-Security-Policy","default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
    modelDetail.Execute(w,view);return
   }}
   http.NotFound(w,r);return
@@ -82,11 +104,11 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
  w.Header().Set("Content-Type","text/html; charset=utf-8")
  w.Header().Set("Cache-Control","no-store")
  w.Header().Set("X-Content-Type-Options","nosniff")
- w.Header().Set("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+ w.Header().Set("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
  modelsPage.Execute(w,cards)
 }
 
 var modelDetail = template.Must(template.New("detail").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Identity.Name}} · Virtual Fashion Studio</title>
 <style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}article{border:1px solid #ccc;padding:1rem;border-radius:10px}img{width:100%;height:260px;object-fit:contain;background:#eee}pre{white-space:pre-wrap;overflow-wrap:anywhere}.approved{color:#176b32}.rejected{color:#a32020}.pending{color:#805400}</style>
-<a href="/models">All models</a><h1>{{.Identity.Name}}</h1><p>{{.Identity.ID}}</p><h2>Description</h2><pre>{{.Description}}</pre><h2>Canonical prompt</h2><pre>{{.Prompt}}</pre><h2>References</h2>
+<a href="/models">All models</a><h1>{{.Identity.Name}}</h1><p>{{.Identity.ID}}</p><form method="post" action="/models"><input type="hidden" name="action" value="set-profile"><input type="hidden" name="identity" value="{{.Identity.ID}}"><h2>Description</h2><textarea name="description" rows="5" style="width:100%" required maxlength="12000">{{.Description}}</textarea><h2>Canonical prompt</h2><textarea name="prompt" rows="8" style="width:100%" required maxlength="12000">{{.Prompt}}</textarea><p><button>Save profile</button></p></form><h2>References</h2>
 <section>{{range .Photos}}<article><img loading="lazy" src="/models?photo={{.Digest}}" alt="{{.Pose}} reference"><h3>{{.Pose}}</h3><p>{{.Garment}} · {{.Color}} · {{.Scene}}</p><strong class="{{.ReviewStatus}}">{{.ReviewStatus}}</strong></article>{{else}}<p>No reference images.</p>{{end}}</section></html>`))
