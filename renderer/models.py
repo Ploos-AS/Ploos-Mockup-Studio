@@ -1,0 +1,89 @@
+"""Local virtual fashion model registry; imports are pending review."""
+import argparse
+import hashlib
+import io
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+from PIL import Image
+
+MAX_BYTES = 10 * 1024 * 1024
+MAX_PIXELS = 12_000_000
+
+
+def identifier(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", value):
+        raise ValueError("Invalid identity ID")
+    return value
+
+
+def required(value):
+    if not isinstance(value, str) or not value.strip() or len(value) > 500:
+        raise ValueError("Required metadata must contain 1–500 characters")
+    return value.strip()
+
+
+def operate(database, action, identity=None, name=None, source=None,
+            provider=None, license=None, garment=None, color=None,
+            pose=None, scene=None):
+    with sqlite3.connect(database) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("CREATE TABLE IF NOT EXISTS virtual_identities (id TEXT PRIMARY KEY, name TEXT NOT NULL)")
+        db.execute("""CREATE TABLE IF NOT EXISTS virtual_photos (
+            digest TEXT PRIMARY KEY, identity TEXT NOT NULL REFERENCES virtual_identities(id),
+            metadata TEXT NOT NULL, data BLOB NOT NULL)""")
+        if action == "add-identity":
+            meta = dict(id=identifier(identity), name=required(name))
+            db.execute("INSERT INTO virtual_identities VALUES (?,?)", (meta["id"], meta["name"]))
+            return meta
+        if action == "list-identities":
+            return [dict(id=i, name=n) for i,n in db.execute("SELECT id,name FROM virtual_identities ORDER BY id")]
+        if action == "import-photo":
+            identity = identifier(identity)
+            if not db.execute("SELECT 1 FROM virtual_identities WHERE id=?", (identity,)).fetchone():
+                raise ValueError("Unknown identity")
+            meta = {k: required(v) for k,v in dict(provider=provider, license=license,
+                    garment=garment, color=color, pose=pose, scene=scene).items()}
+            with Path(source).open("rb") as f:
+                data = f.read(MAX_BYTES + 1)
+            if not data or len(data) > MAX_BYTES:
+                raise ValueError("Invalid photo size")
+            with Image.open(io.BytesIO(data)) as im:
+                if im.format not in ("PNG", "JPEG") or im.width * im.height > MAX_PIXELS or getattr(im, "n_frames", 1) != 1:
+                    raise ValueError("Expected single PNG/JPEG up to 12 MP")
+                im.load()
+                meta.update(format=im.format, width=im.width, height=im.height)
+            digest = hashlib.sha256(data).hexdigest()
+            meta.update(digest=digest, identity=identity, review_status="pending", size=len(data))
+            db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (digest, identity, json.dumps(meta), data))
+            return meta
+        if action == "list-photos":
+            if identity is None:
+                rows = db.execute("SELECT metadata FROM virtual_photos ORDER BY digest")
+            else:
+                rows = db.execute("SELECT metadata FROM virtual_photos WHERE identity=? ORDER BY digest", (identifier(identity),))
+            return [json.loads(row[0]) for row in rows]
+        raise ValueError("Unknown action")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--database", required=True)
+    sub = p.add_subparsers(dest="action", required=True)
+    add = sub.add_parser("add-identity")
+    add.add_argument("identity")
+    add.add_argument("--name", required=True)
+    sub.add_parser("list-identities")
+    photo = sub.add_parser("import-photo")
+    photo.add_argument("identity")
+    photo.add_argument("source")
+    for field in ("provider", "license", "garment", "color", "pose", "scene"):
+        photo.add_argument("--" + field, required=True)
+    sub.add_parser("list-photos").add_argument("--identity")
+    print(json.dumps(operate(**vars(p.parse_args())), indent=2))
+
+
+if __name__ == "__main__":
+    main()
