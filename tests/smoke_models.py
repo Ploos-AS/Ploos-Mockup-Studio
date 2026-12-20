@@ -90,3 +90,12 @@ for preset, dimensions in presets:
     assert result.startswith(b"\x89PNG"), preset
     assert struct.unpack(">II",result[16:24])==dimensions, preset
 print("Model to template to render to social export passed")
+
+# Revocation blocks retrieval while retaining the historical manifest.
+post(action="review-photo",digest=digest,status="rejected",note="Fixture revoked")
+request("/api/templates?id="+ID,expected=400)
+request("/models?photo="+digest+"&mockup=1",expected=403)
+assert any(t["id"]==ID for t in json.loads(request("/api/templates")))
+post(action="review-photo",digest=digest,status="approved",note="Fixture reinstated")
+assert request("/api/templates?id="+ID).startswith(b"\x89PNG")
+print("Model revocation and reinstatement passed")
