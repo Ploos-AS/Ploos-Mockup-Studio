@@ -2,6 +2,7 @@ package main
 
 import (
  "context"
+ "io"
  "encoding/base64"
  "regexp"
  "net/url"
@@ -59,14 +60,28 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
   // Browser forms must originate from the same host; reject cross-site writes.
   origin,err:=url.Parse(r.Header.Get("Origin"))
   if err!=nil || origin.Host!=r.Host || (origin.Scheme!="http" && origin.Scheme!="https") || r.Header.Get("Sec-Fetch-Site")=="cross-site" {http.Error(w,"Invalid origin",403);return}
-  r.Body=http.MaxBytesReader(w,r.Body,160<<10)
-  if r.ParseForm()!=nil{http.Error(w,"Invalid form",400);return}
+  if strings.HasPrefix(r.Header.Get("Content-Type"),"multipart/form-data") {
+   r.Body=http.MaxBytesReader(w,r.Body,11<<20)
+   err:=r.ParseMultipartForm(1<<20)
+   if r.MultipartForm!=nil{defer r.MultipartForm.RemoveAll()}
+   if err!=nil{http.Error(w,"Invalid upload",400);return}
+  }else{
+   r.Body=http.MaxBytesReader(w,r.Body,160<<10)
+   if r.ParseForm()!=nil{http.Error(w,"Invalid form",400);return}
+  }
   id:=r.PostForm.Get("identity")
   if !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,63}$").MatchString(id){http.Error(w,"Invalid model ID",400);return}
   var args []string
   action:=r.PostForm.Get("action")
   switch action {
   case "add-identity":args=[]string{id,"--name="+r.PostForm.Get("name")}
+  case "import-photo":
+   file,_,err:=r.FormFile("photo");if err!=nil{http.Error(w,"Reference image required",400);return};defer file.Close()
+   temp,err:=os.CreateTemp("","model-reference-*");if err!=nil{http.Error(w,"Storage unavailable",500);return};defer os.Remove(temp.Name())
+   n,err:=io.Copy(temp,io.LimitReader(file,(10<<20)+1));closeErr:=temp.Close()
+   if err!=nil||closeErr!=nil||n==0||n>10<<20{http.Error(w,"Invalid image size",400);return}
+   args=[]string{id,temp.Name()}
+   for _,field:=range []string{"provider","license","garment","color","pose","scene"}{args=append(args,"--"+field+"="+r.PostForm.Get(field))}
   case "set-profile":args=[]string{id,"--description="+r.PostForm.Get("description"),"--prompt="+r.PostForm.Get("prompt")}
   default:http.Error(w,"Invalid action",400);return
   }
@@ -110,5 +125,5 @@ func modelsHandler(w http.ResponseWriter, r *http.Request) {
 
 var modelDetail = template.Must(template.New("detail").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Identity.Name}} · Virtual Fashion Studio</title>
 <style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}article{border:1px solid #ccc;padding:1rem;border-radius:10px}img{width:100%;height:260px;object-fit:contain;background:#eee}pre{white-space:pre-wrap;overflow-wrap:anywhere}.approved{color:#176b32}.rejected{color:#a32020}.pending{color:#805400}</style>
-<a href="/models">All models</a><h1>{{.Identity.Name}}</h1><p>{{.Identity.ID}}</p><form method="post" action="/models"><input type="hidden" name="action" value="set-profile"><input type="hidden" name="identity" value="{{.Identity.ID}}"><h2>Description</h2><textarea name="description" rows="5" style="width:100%" required maxlength="12000">{{.Description}}</textarea><h2>Canonical prompt</h2><textarea name="prompt" rows="8" style="width:100%" required maxlength="12000">{{.Prompt}}</textarea><p><button>Save profile</button></p></form><h2>References</h2>
+<a href="/models">All models</a><h1>{{.Identity.Name}}</h1><p>{{.Identity.ID}}</p><form method="post" action="/models"><input type="hidden" name="action" value="set-profile"><input type="hidden" name="identity" value="{{.Identity.ID}}"><h2>Description</h2><textarea name="description" rows="5" style="width:100%" required maxlength="12000">{{.Description}}</textarea><h2>Canonical prompt</h2><textarea name="prompt" rows="8" style="width:100%" required maxlength="12000">{{.Prompt}}</textarea><p><button>Save profile</button></p></form><h2>References</h2><form method="post" action="/models" enctype="multipart/form-data"><input type="hidden" name="action" value="import-photo"><input type="hidden" name="identity" value="{{.Identity.ID}}"><fieldset><legend>Upload reference</legend><p><label>Image <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label></p><p><label>Provider <input name="provider" required maxlength="500" placeholder="Gemini"></label></p><p><label>License / rights <input name="license" required maxlength="500"></label></p><p><label>Garment <input name="garment" required maxlength="500"></label> <label>Color <input name="color" required maxlength="500"></label></p><p><label>Pose <input name="pose" required maxlength="500"></label> <label>Scene <input name="scene" required maxlength="500"></label></p><button>Upload for review</button></fieldset></form>
 <section>{{range .Photos}}<article><img loading="lazy" src="/models?photo={{.Digest}}" alt="{{.Pose}} reference"><h3>{{.Pose}}</h3><p>{{.Garment}} · {{.Color}} · {{.Scene}}</p><strong class="{{.ReviewStatus}}">{{.ReviewStatus}}</strong></article>{{else}}<p>No reference images.</p>{{end}}</section></html>`))
