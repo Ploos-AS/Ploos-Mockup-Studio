@@ -20,6 +20,20 @@ let img=null, points=[], drag=-1, filename='', scale=1, url=null;
 function valid(){if(points.length!==4)return false;return points.every((p,i)=>{let q=points[(i+1)%4],r=points[(i+2)%4];return (q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0])>0})}
 function draw(){ctx.clearRect(0,0,c.width,c.height);if(!img)return;ctx.drawImage(img,0,0,c.width,c.height);ctx.strokeStyle='#00e5ff';ctx.fillStyle='#00e5ff';ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));if(points.length===4)ctx.closePath();ctx.stroke();points.forEach((p,i)=>{ctx.beginPath();ctx.arc(...p,6,0,Math.PI*2);ctx.fill();ctx.fillText(String(i+1),p[0]+9,p[1]-9)});$('save').disabled=!valid();$('status').textContent=valid()?'Ready to export':points.length===4?'Corners must form a convex clockwise quadrilateral.':points.length+' / 4 corners'}
 $('file').onchange=()=>{const f=$('file').files[0];if(!f)return;if(f.size>30*1024*1024){$('status').textContent='File too large';return}const next=new Image(),u=URL.createObjectURL(f);next.onload=()=>{if(next.width*next.height>12000000){URL.revokeObjectURL(u);$('status').textContent='Image exceeds 12 MP';return}if(url)URL.revokeObjectURL(url);url=u;img=next;filename=f.name;scale=Math.min(1,1000/next.width,900/next.height);c.width=Math.round(next.width*scale);c.height=Math.round(next.height*scale);points=[];draw()};next.onerror=()=>{URL.revokeObjectURL(u);$('status').textContent='Invalid image'};next.src=u};
+async function loadModelReference(){
+ const params=new URLSearchParams(location.search),digest=params.get('model_photo'),identity=params.get('model_id');
+ if(!digest||!identity||!/^[a-f0-9]{64}$/.test(digest)||!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(identity))return;
+ try{
+ const res=await fetch('/models?photo='+encodeURIComponent(digest)+'&mockup=1');
+ if(!res.ok)throw Error(await res.text());
+ const file=new File([await res.blob()],identity+'-'+digest.slice(0,12)+'.png',{type:'image/png'});
+ const dt=new DataTransfer();dt.items.add(file);$('file').files=dt.files;
+ $('name').value=identity+'-'+digest.slice(0,12);
+ $('credit').value='Virtual Fashion Studio reference '+digest;
+ $('file').onchange();
+ }catch(e){$('status').textContent=e.message}
+}
+loadModelReference();
 function pos(e){const r=c.getBoundingClientRect();return [Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height))]}
 c.onpointerdown=e=>{if(!img)return;const p=pos(e);drag=points.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<15);if(drag<0&&points.length<4){points.push(p);drag=points.length-1}if(drag>=0)c.setPointerCapture(e.pointerId);draw()};
 c.onpointermove=e=>{if(drag>=0){points[drag]=pos(e);draw()}};c.onpointerup=c.onpointercancel=()=>drag=-1;
