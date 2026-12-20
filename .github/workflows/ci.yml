@@ -30,6 +30,8 @@ jobs:
       - run: curl --fail http://127.0.0.1:8080/
       - run: curl --fail http://127.0.0.1:8080/readyz
       - run: curl --fail http://127.0.0.1:8080/video
+      - name: Virtual Fashion Studio HTTP smoke test
+        run: python3 tests/smoke_models.py
       - name: Browser video endpoint smoke test
         run: |
           docker compose exec -T studio python -c 'from PIL import Image; import sys; Image.new("RGB",(100,100),"blue").save(sys.stdout.buffer,format="PNG")' > /tmp/studio-fixture.png
