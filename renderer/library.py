@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import io
 import json
 import os
@@ -35,6 +36,26 @@ def run(method, ident):
                 a,b,c = q[i],q[(i+1)%4],q[(i+2)%4]
                 if (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<=0:
                     raise ValueError("Invalid quad")
+            reference = cfg.pop("model_reference", None)
+            cfg.pop("model_provenance", None)
+            if reference is not None:
+                if not isinstance(reference, str) or not re.fullmatch(r"[0-9a-f]{64}", reference):
+                    raise ValueError("Invalid model reference")
+                row = db.execute("SELECT identity,metadata,data FROM virtual_photos WHERE digest=?", (reference,)).fetchone()
+                if row is None or hashlib.sha256(row[2]).hexdigest() != reference:
+                    raise ValueError("Unknown or corrupt model reference")
+                meta = json.loads(row[1])
+                if meta.get("review_status") != "approved":
+                    raise ValueError("Model reference must be approved")
+                with Image.open(io.BytesIO(row[2])) as original:
+                    expected = ImageOps.exif_transpose(original).convert("RGB").convert("RGBA")
+                if expected.size != image.size or expected.tobytes() != image.tobytes():
+                    raise ValueError("Base image does not match model reference")
+                cfg["model_reference"] = reference
+                cfg["model_provenance"] = {k: meta[k] for k in ("provider","license","garment","color","pose","scene")}
+                cfg["model_provenance"]["identity"] = row[0]
+                cfg["attribution"] = meta["provider"] + " / " + row[0] + " / " + reference
+                cfg["license"] = meta["license"]
             cfg["schema_version"]=1
             cfg["assets"]={"base":"base.png"}
             buf=io.BytesIO()
