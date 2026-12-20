@@ -38,6 +38,22 @@ def operate(database, action, identity=None, name=None, source=None,
         db.execute("""CREATE TABLE IF NOT EXISTS virtual_profiles (
             identity TEXT PRIMARY KEY REFERENCES virtual_identities(id),
             description TEXT NOT NULL, prompt TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS virtual_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            occurred_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+            identity TEXT NOT NULL REFERENCES virtual_identities(id),
+            action TEXT NOT NULL, digest TEXT, details TEXT NOT NULL)""")
+        def audit(person, event, photo=None, **details):
+            db.execute("INSERT INTO virtual_audit(identity,action,digest,details) VALUES (?,?,?,?)",
+                       (person,event,photo,json.dumps(details)))
+        if action == "list-audit":
+            query = "SELECT id,occurred_at,identity,action,digest,details FROM virtual_audit"
+            args = ()
+            if identity is not None:
+                query += " WHERE identity=?"
+                args = (identifier(identity),)
+            return [dict(id=i,occurred_at=t,identity=p,action=a,digest=d,details=json.loads(v))
+                    for i,t,p,a,d,v in db.execute(query+" ORDER BY id DESC LIMIT 500",args)]
         if action in ("set-profile", "get-profile"):
             identity = identifier(identity)
             if not db.execute("SELECT 1 FROM virtual_identities WHERE id=?", (identity,)).fetchone():
@@ -51,6 +67,7 @@ def operate(database, action, identity=None, name=None, source=None,
                 db.execute("""INSERT INTO virtual_profiles VALUES (?,?,?)
                     ON CONFLICT(identity) DO UPDATE SET description=excluded.description,
                     prompt=excluded.prompt""", (identity, *values))
+                audit(identity,"profile-updated")
             row = db.execute("SELECT description,prompt FROM virtual_profiles WHERE identity=?", (identity,)).fetchone()
             if row is None:
                 raise ValueError("Profile not configured")
@@ -58,6 +75,7 @@ def operate(database, action, identity=None, name=None, source=None,
         if action == "add-identity":
             meta = dict(id=identifier(identity), name=required(name))
             db.execute("INSERT INTO virtual_identities VALUES (?,?)", (meta["id"], meta["name"]))
+            audit(meta["id"],"identity-created",name=meta["name"])
             return meta
         if action == "list-identities":
             return [dict(id=i, name=n) for i,n in db.execute("SELECT id,name FROM virtual_identities ORDER BY id")]
@@ -79,6 +97,7 @@ def operate(database, action, identity=None, name=None, source=None,
             digest = hashlib.sha256(data).hexdigest()
             meta.update(digest=digest, identity=identity, review_status="pending", size=len(data))
             db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (digest, identity, json.dumps(meta), data))
+            audit(identity,"photo-imported",digest,provider=meta["provider"],license=meta["license"])
             return meta
         if action == "import-package":
             with zipfile.ZipFile(source) as archive:
@@ -130,6 +149,9 @@ def operate(database, action, identity=None, name=None, source=None,
                     db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (key, identity, json.dumps(meta), data))
                 if set(names) != expected:
                     raise ValueError("Unexpected package entries")
+                audit(identity,"package-imported",count=len(photos))
+                for photo in photos:
+                    audit(identity,"photo-imported",photo["digest"],source="package")
                 return dict(identity=identity, imported=len(photos), review_status="pending")
         if action == "export-package":
             identity = identifier(identity)
@@ -195,8 +217,10 @@ def operate(database, action, identity=None, name=None, source=None,
                 return meta
             if status not in ("approved", "rejected", "pending"):
                 raise ValueError("Invalid review status")
+            previous = meta["review_status"]
             meta.update(review_status=status, review_note=required(note))
             db.execute("UPDATE virtual_photos SET metadata=? WHERE digest=?", (json.dumps(meta), digest))
+            audit(meta["identity"],"photo-reviewed",digest,previous=previous,status=status,note=meta["review_note"])
             return meta
         if action == "list-photos":
             if identity is None:
@@ -215,6 +239,7 @@ def main():
     add.add_argument("identity")
     add.add_argument("--name", required=True)
     sub.add_parser("list-identities")
+    sub.add_parser("list-audit").add_argument("--identity")
     photo = sub.add_parser("import-photo")
     photo.add_argument("identity")
     photo.add_argument("source")
