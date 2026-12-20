@@ -27,7 +27,7 @@ def required(value):
 
 def operate(database, action, identity=None, name=None, source=None,
             provider=None, license=None, garment=None, color=None,
-            pose=None, scene=None):
+            pose=None, scene=None, digest=None, output=None, status=None, note=None):
     with sqlite3.connect(database) as db:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("CREATE TABLE IF NOT EXISTS virtual_identities (id TEXT PRIMARY KEY, name TEXT NOT NULL)")
@@ -51,13 +51,31 @@ def operate(database, action, identity=None, name=None, source=None,
             if not data or len(data) > MAX_BYTES:
                 raise ValueError("Invalid photo size")
             with Image.open(io.BytesIO(data)) as im:
-                if im.format not in ("PNG", "JPEG") or im.width * im.height > MAX_PIXELS or getattr(im, "n_frames", 1) != 1:
-                    raise ValueError("Expected single PNG/JPEG up to 12 MP")
+                if im.format not in ("PNG", "JPEG", "WEBP") or im.width * im.height > MAX_PIXELS or getattr(im, "n_frames", 1) != 1:
+                    raise ValueError("Expected single PNG/JPEG/WebP up to 12 MP")
                 im.load()
                 meta.update(format=im.format, width=im.width, height=im.height)
             digest = hashlib.sha256(data).hexdigest()
             meta.update(digest=digest, identity=identity, review_status="pending", size=len(data))
             db.execute("INSERT INTO virtual_photos VALUES (?,?,?,?)", (digest, identity, json.dumps(meta), data))
+            return meta
+        if action in ("extract-photo", "review-photo"):
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("Invalid photo digest")
+            row = db.execute("SELECT metadata,data FROM virtual_photos WHERE digest=?", (digest,)).fetchone()
+            if row is None:
+                raise ValueError("Unknown photo")
+            meta, data = json.loads(row[0]), row[1]
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError("Photo integrity failure")
+            if action == "extract-photo":
+                with Path(output).open("xb") as target:
+                    target.write(data)
+                return meta
+            if status not in ("approved", "rejected", "pending"):
+                raise ValueError("Invalid review status")
+            meta.update(review_status=status, review_note=required(note))
+            db.execute("UPDATE virtual_photos SET metadata=? WHERE digest=?", (json.dumps(meta), digest))
             return meta
         if action == "list-photos":
             if identity is None:
@@ -82,6 +100,13 @@ def main():
     for field in ("provider", "license", "garment", "color", "pose", "scene"):
         photo.add_argument("--" + field, required=True)
     sub.add_parser("list-photos").add_argument("--identity")
+    extract = sub.add_parser("extract-photo")
+    extract.add_argument("digest")
+    extract.add_argument("output")
+    review = sub.add_parser("review-photo")
+    review.add_argument("digest")
+    review.add_argument("--status", choices=["approved", "rejected", "pending"], required=True)
+    review.add_argument("--note", required=True)
     print(json.dumps(operate(**vars(p.parse_args())), indent=2))
 
 
